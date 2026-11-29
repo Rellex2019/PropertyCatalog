@@ -2,15 +2,21 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\RouteKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Sluggable\HasSlug;
+use Spatie\Sluggable\SlugOptions;
 
+#[RouteKey('slug')]
 class Property extends Model
 {
     use HasFactory;
+    use HasSlug;
 
     protected $fillable = [
         'title',
+        'slug',
         'description',
         'price',
         'currency',
@@ -39,6 +45,14 @@ class Property extends Model
         'is_active' => 'boolean',
         'published_at' => 'datetime',
     ];
+
+    public function getSlugOptions(): SlugOptions
+    {
+        return SlugOptions::create()
+            ->generateSlugsFrom('title')
+            ->saveSlugsTo('slug')
+            ->slugsShouldBeNoLongerThan(120);
+    }
 
     // Аксессор для форматирования цены
     public function getFormattedPriceAttribute(): string

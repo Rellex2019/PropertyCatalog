@@ -19,7 +19,7 @@ class PropertyController extends Controller
 
         Property::active()->latest('updated_at')->get()->each(function (Property $property) use (&$urls) {
             $urls[] = [
-                'loc' => route('catalog.show', $property->id),
+                'loc' => route('catalog.show', $property->slug),
                 'lastmod' => $property->updated_at?->toAtomString() ?? now()->toAtomString(),
                 'priority' => '0.7',
             ];
@@ -160,7 +160,7 @@ class PropertyController extends Controller
         return Inertia::render('Catalog/Show', [
             'property' => $property,
             'similarProperties' => $similarProperties,
-            'propertyUrl' => route('catalog.show', $property->id),
+            'propertyUrl' => route('catalog.show', $property->slug),
         ]);
     }
 }

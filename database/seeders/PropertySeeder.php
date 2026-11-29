@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Helpers\ImageHelper;
 use App\Models\Property;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class PropertySeeder extends Seeder
 {
@@ -16,6 +17,7 @@ class PropertySeeder extends Seeder
         // Создаем несколько конкретных объектов для демонстрации
         Property::create([
             'title' => 'Современная квартира в центре',
+            'slug' => Str::slug('Современная квартира в центре'),
             'description' => 'Просторная трехкомнатная квартира в центре города. 
                               Отличная транспортная доступность, развитая инфраструктура. 
                               В доме есть подземный паркинг, консьерж-сервис, видеонаблюдение.',
@@ -43,6 +45,7 @@ class PropertySeeder extends Seeder
 
         Property::create([
             'title' => 'Уютный дом с садом в Подмосковье',
+            'slug' => Str::slug('Уютный дом с садом в Подмосковье'),
             'description' => 'Двухэтажный дом с большим участком в живописном месте. 
                               Отличный вариант для семьи. Свой сад, беседка, гараж.',
             'price' => 45000000,
@@ -69,6 +72,7 @@ class PropertySeeder extends Seeder
 
         Property::create([
             'title' => 'Студия в новостройке',
+            'slug' => Str::slug('Студия в новостройке'),
             'description' => 'Уютная студия в современном жилом комплексе. 
                               В шаговой доступности метро, супермаркеты, школы.',
             'price' => 12000000,

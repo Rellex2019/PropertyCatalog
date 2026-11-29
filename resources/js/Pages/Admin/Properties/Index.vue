@@ -154,7 +154,7 @@ const closeMenu = () => {
                                 >
                             </td>
                             <td class="px-3 sm:px-6 py-3 sm:py-4">
-                            <Link :href="`/catalog/${property.id}`">
+                            <Link :href="`/catalog/${property.slug}`">
                                 <div class="text-xs sm:text-sm font-medium text-brand">
                                     {{ property.title }}
                                 </div>
@@ -256,7 +256,7 @@ const closeMenu = () => {
                             Редактировать
                         </Link>
                         <Link 
-                            :href="`/catalog/${property.id}`"
+                            :href="`/catalog/${property.slug}`"
                             class="flex items-center gap-3 px-4 py-2.5 text-sm text-brand-ink hover:bg-brand-sand hover:text-brand transition-colors"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

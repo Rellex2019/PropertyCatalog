@@ -18,7 +18,7 @@ const formatPrice = (price) => new Intl.NumberFormat('ru-RU').format(price);
 <template>
     <div :class="wide ? 'site-card site-card-hover overflow-hidden md:flex' : 'site-card site-card-hover overflow-hidden'">
         <Link
-            :href="route('catalog.show', property.id)"
+            :href="route('catalog.show', property.slug)"
             :class="wide ? 'flex w-full flex-col md:flex-row' : 'block'"
         >
             <div :class="wide ? 'relative h-56 w-full shrink-0 overflow-hidden md:h-auto md:min-h-[15rem] md:w-2/5 lg:w-[38%]' : 'relative h-60 overflow-hidden'">

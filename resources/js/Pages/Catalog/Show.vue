@@ -567,7 +567,7 @@ const formattedPrice = computed(() => {
                         :key="similarProperty.id"
                         class="site-card site-card-hover overflow-hidden"
                     >
-                        <Link :href="route('catalog.show', similarProperty.id)">
+                        <Link :href="route('catalog.show', similarProperty.slug)">
                             <img 
                                 :src="similarProperty.image" 
                                 :alt="`${similarProperty.title} — ${similarProperty.type}`"

@@ -278,7 +278,7 @@ const homeSchema = computed(() => ({
                     <Link
                         v-for="property in featuredProperties"
                         :key="property.id"
-                        :href="route('catalog.show', property.id)"
+                        :href="route('catalog.show', property.slug)"
                         class="group overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-black/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl"
                     >
                         <div class="relative h-60 overflow-hidden">

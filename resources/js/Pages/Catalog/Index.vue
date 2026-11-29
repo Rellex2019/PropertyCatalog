@@ -34,7 +34,7 @@ const catalogSchema = computed(() => ({
             '@type': 'ListItem',
             position: index + 1,
             name: property.title,
-            url: route('catalog.show', property.id),
+            url: route('catalog.show', property.slug),
         })),
     },
 }));
