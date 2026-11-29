@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    image: property-catalog:local
+    container_name: property-catalog
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      APP_NAME: "${APP_NAME:-ДомГид}"
+      APP_ENV: "${APP_ENV:-production}"
+      APP_DEBUG: "${APP_DEBUG:-false}"
+      APP_URL: "${APP_URL:-http://localhost:8000}"
+      PHP_CLI_SERVER_WORKERS: "${PHP_CLI_SERVER_WORKERS:-4}"
+      DB_DATABASE: /var/lib/propertycatalog/database.sqlite
+    volumes:
+      - propertycatalog-db:/var/lib/propertycatalog
+      - propertycatalog-storage:/var/www/html/storage
+    restart: unless-stopped
+
+volumes:
+  propertycatalog-db:
+  propertycatalog-storage:

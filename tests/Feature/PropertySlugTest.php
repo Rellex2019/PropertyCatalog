@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Property;
-use Database\Seeders\PropertySeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,7 +30,7 @@ class PropertySlugTest extends TestCase
 
     public function test_seeder_creates_slugs(): void
     {
-        $this->seed(PropertySeeder::class);
+        $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(
             'sovremennaia-kvartira-v-centre',
