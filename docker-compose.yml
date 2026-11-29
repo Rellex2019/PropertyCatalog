@@ -8,6 +8,7 @@ services:
       APP_ENV: "${APP_ENV:-production}"
       APP_DEBUG: "${APP_DEBUG:-false}"
       APP_URL: "${APP_URL:-https://ksenia.homes}"
+      ASSET_URL: "${ASSET_URL:-https://ksenia.homes}"
       PHP_CLI_SERVER_WORKERS: "${PHP_CLI_SERVER_WORKERS:-4}"
       DB_DATABASE: /var/lib/propertycatalog/database.sqlite
     volumes:
