@@ -25,6 +25,8 @@ RUN apt-get update \
     && (php -m | grep -qi '^zip$' || docker-php-ext-install zip) \
     && rm -rf /var/lib/apt/lists/*
 
+RUN printf 'upload_max_filesize=12M\npost_max_size=25M\nmemory_limit=256M\nmax_file_uploads=20\n' > /usr/local/etc/php/conf.d/zz-uploads.ini
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 FROM php-base AS vendor

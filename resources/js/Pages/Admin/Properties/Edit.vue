@@ -1,7 +1,8 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { computed, nextTick, reactive, ref, onMounted } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import InputError from '@/Components/InputError.vue';
 
 defineOptions({
     layout: AdminLayout
@@ -38,11 +39,64 @@ const form = reactive({
 
 const submitting = ref(false);
 const errors = ref({});
+const localErrors = ref({});
 const imagePreview = ref(null);
 const imagesPreview = ref([]);
 const existingImages = ref(props.property.images || []);
 const amenitiesForm = ref([]);
 
+const allErrors = computed(() => ({ ...errors.value, ...localErrors.value }));
+
+const fieldIds = {
+    title: 'title',
+    description: 'description',
+    price: 'price',
+    currency: 'currency',
+    address: 'address',
+    city: 'city',
+    area: 'area',
+    rooms: 'rooms',
+    floor: 'floor',
+    total_floors: 'total_floors',
+    type: 'type',
+    status: 'status',
+    amenities: 'amenities',
+    is_featured: 'is_featured',
+    is_active: 'is_active',
+    published_at: 'published_at',
+    image: 'image',
+    images: 'images',
+};
+
+const errorFor = (field) => {
+    const value = allErrors.value[field];
+
+    if (Array.isArray(value)) {
+        return String(value[0] ?? '');
+    }
+
+    return String(value ?? '');
+};
+
+const focusFirstError = async () => {
+    await nextTick();
+
+    const [firstField] = Object.keys(allErrors.value);
+
+    if (!firstField) {
+        return;
+    }
+
+    const id = fieldIds[firstField] ?? fieldIds[firstField.split('.')[0]];
+    const element = id ? document.getElementById(id) : null;
+
+    if (!element) {
+        return;
+    }
+
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    element.focus({ preventScroll: true });
+};
 
 const checkFormating = (event) => {
     const value = event.target.value;
@@ -50,16 +104,16 @@ const checkFormating = (event) => {
     const regex = /^[\w\s\-а-яА-ЯёЁ]+\s*(,\s*[\w\s\-а-яА-ЯёЁ]+\s*)*$/u;
 
     if (regex.test(value)) {
-        errors.value.amenities = '';
-        let result = form.amenities = normalizeAmenities(value);
-        console.log(result)
+        localErrors.value = {};
+        form.amenities = normalizeAmenities(value);
     } else {
-        errors.value.amenities = "Используйте только слова, запятые и пробелы между ними";
+        localErrors.value = { amenities: 'Используйте только слова, запятые и пробелы между ними' };
+        form.amenities = [];
     }
 }
 
 function normalizeAmenities(input) {
-    if (!input || !input.trim()) return '';
+    if (!input || !input.trim()) return [];
     let items = input.split(',');
     items = items.map(item => item.trim());
     items = items.filter(item => item.length > 0);
@@ -109,6 +163,7 @@ const removeImage = (index) => {
 const submit = () => {
     submitting.value = true;
     errors.value = {};
+    localErrors.value = {};
 
     const formData = new FormData();
     formData.append('_method', 'PUT');
@@ -141,13 +196,14 @@ const submit = () => {
 
     router.post(`/admin/properties/${props.property.id}`, formData, {
         preserveState: true,
-        preserveScroll: true,
+        preserveScroll: false,
         onSuccess: () => {
             submitting.value = false;
         },
         onError: (err) => {
             errors.value = err;
             submitting.value = false;
+            void focusFirstError();
         }
     });
 };
@@ -179,91 +235,101 @@ onMounted(() => {
                     <!-- Название -->
                     <div class="col-span-2">
                         <label class="block text-sm font-medium text-brand-ink">Название *</label>
-                        <input v-model="form.title" type="text" required
+                        <input id="title" v-model="form.title" type="text" required
                             class="site-input mt-1"
- />
+  />
+                        <InputError class="mt-2" :message="errorFor('title')" />
                     </div>
 
                     <!-- Описание -->
                     <div class="col-span-2">
                         <label class="block text-sm font-medium text-brand-ink">Описание</label>
-                        <textarea v-model="form.description" rows="4"
+                        <textarea id="description" v-model="form.description" rows="4"
                             class="site-input mt-1"
 ></textarea>
+                        <InputError class="mt-2" :message="errorFor('description')" />
                     </div>
 
                     <!-- Цена -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Цена *</label>
-                        <input v-model="form.price" type="number" required min="0" step="0.01"
+                        <input id="price" v-model="form.price" type="number" required min="0" step="0.01"
                             class="site-input mt-1"
- />
+  />
+                        <InputError class="mt-2" :message="errorFor('price')" />
                     </div>
 
                     <!-- Валюта -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Валюта</label>
-                        <select v-model="form.currency"
+                        <select id="currency" v-model="form.currency"
                             class="site-input mt-1"
 >
                             <option value="₽">₽</option>
                             <option value="$">$</option>
                             <option value="€">€</option>
                         </select>
+                        <InputError class="mt-2" :message="errorFor('currency')" />
                     </div>
 
                     <!-- Адрес -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Адрес *</label>
-                        <input v-model="form.address" type="text" required
+                        <input id="address" v-model="form.address" type="text" required
                             class="site-input mt-1"
- />
+  />
+                        <InputError class="mt-2" :message="errorFor('address')" />
                     </div>
 
                     <!-- Город -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Город *</label>
-                        <input v-model="form.city" type="text" required
+                        <input id="city" v-model="form.city" type="text" required
                             class="site-input mt-1"
- />
+  />
+                        <InputError class="mt-2" :message="errorFor('city')" />
                     </div>
 
                     <!-- Площадь -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Площадь (м²) *</label>
-                        <input v-model="form.area" type="number" required min="0" step="0.1"
+                        <input id="area" v-model="form.area" type="number" required min="0" step="0.1"
                             class="site-input mt-1"
- />
+  />
+                        <InputError class="mt-2" :message="errorFor('area')" />
                     </div>
 
                     <!-- Комнаты -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Комнат *</label>
-                        <input v-model="form.rooms" type="number" required min="0"
+                        <input id="rooms" v-model="form.rooms" type="number" required min="0"
                             class="site-input mt-1"
- />
+  />
+                        <InputError class="mt-2" :message="errorFor('rooms')" />
                     </div>
 
                     <!-- Этаж -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Этаж *</label>
-                        <input v-model="form.floor" type="number" required min="0"
+                        <input id="floor" v-model="form.floor" type="number" required min="0"
                             class="site-input mt-1"
- />
+  />
+                        <InputError class="mt-2" :message="errorFor('floor')" />
                     </div>
 
                     <!-- Всего этажей -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Всего этажей *</label>
-                        <input v-model="form.total_floors" type="number" required min="1"
+                        <input id="total_floors" v-model="form.total_floors" type="number" required min="1"
                             class="site-input mt-1"
- />
+  />
+                        <InputError class="mt-2" :message="errorFor('total_floors')" />
                     </div>
 
                     <!-- Тип -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Тип *</label>
-                        <select v-model="form.type" required
+                        <select id="type" v-model="form.type" required
                             class="site-input mt-1"
 >
                             <option value="">Выберите тип</option>
@@ -271,52 +337,59 @@ onMounted(() => {
                                 {{ type }}
                             </option>
                         </select>
+                        <InputError class="mt-2" :message="errorFor('type')" />
                     </div>
 
                     <!-- Статус -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Статус *</label>
-                        <select v-model="form.status" required
+                        <select id="status" v-model="form.status" required
                             class="site-input mt-1"
 >
                             <option v-for="status in props.statuses" :key="status" :value="status">
                                 {{ status }}
                             </option>
                         </select>
+                        <InputError class="mt-2" :message="errorFor('status')" />
                     </div>
 
                     <!-- Удобства -->
                     <div class="col-span-2">
                         <label class="block text-sm font-medium text-brand-ink">Удобства</label>
-                        <input type="text" :value="amenitiesForm" @input="checkFormating"
+                        <input id="amenities" type="text" :value="amenitiesForm" @input="checkFormating"
                             class="site-input mt-1"
 >
-                        <div v-if="errors.amenities" class="mt-1 text-sm text-red-600">
-                            {{ errors.amenities }}
-                        </div>
+                        <InputError class="mt-2" :message="errorFor('amenities')" />
                     </div>
 
 
                     <!-- Чекбоксы -->
                     <div class="col-span-2 flex flex-wrap gap-6">
-                        <label class="flex items-center">
-                            <input v-model="form.is_featured" type="checkbox"
-                                class="rounded border-brand-line text-brand shadow-sm focus:border-brand-gold focus:ring-brand-gold" />
-                            <span class="ml-2 text-sm text-brand-ink">Избранное</span>
-                        </label>
-                        <label class="flex items-center">
-                            <input v-model="form.is_active" type="checkbox"
-                                class="rounded border-brand-line text-brand shadow-sm focus:border-brand-gold focus:ring-brand-gold" />
-                            <span class="ml-2 text-sm text-brand-ink">Активен</span>
-                        </label>
+                        <div>
+                            <label class="flex items-center">
+                                <input id="is_featured" v-model="form.is_featured" type="checkbox"
+                                    class="rounded border-brand-line text-brand shadow-sm focus:border-brand-gold focus:ring-brand-gold" />
+                                <span class="ml-2 text-sm text-brand-ink">Избранное</span>
+                            </label>
+                            <InputError class="mt-2" :message="errorFor('is_featured')" />
+                        </div>
+                        <div>
+                            <label class="flex items-center">
+                                <input id="is_active" v-model="form.is_active" type="checkbox"
+                                    class="rounded border-brand-line text-brand shadow-sm focus:border-brand-gold focus:ring-brand-gold" />
+                                <span class="ml-2 text-sm text-brand-ink">Активен</span>
+                            </label>
+                            <InputError class="mt-2" :message="errorFor('is_active')" />
+                        </div>
                     </div>
 
                     <!-- Дата публикации -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Дата публикации</label>
-                        <input v-model="form.published_at" type="date"
+                        <input id="published_at" v-model="form.published_at" type="date"
                             class="site-input mt-1"
- />
+  />
+                        <InputError class="mt-2" :message="errorFor('published_at')" />
                     </div>
 
                     <!-- Текущие изображения -->
@@ -340,9 +413,10 @@ onMounted(() => {
                     <!-- Главное изображение -->
                     <div class="col-span-2">
                         <label class="block text-sm font-medium text-brand-ink">Главное изображение</label>
-                        <input type="file" accept="image/*"
+                        <input id="image" type="file" accept="image/*"
                             class="mt-1 block w-full text-sm text-brand-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-brand-sand file:text-brand hover:file:bg-brand-cream"
                             @change="handleImageUpload" />
+                        <InputError class="mt-2" :message="errorFor('image')" />
                         <div v-if="imagePreview" class="mt-2">
                             <img :src="imagePreview" class="w-32 h-32 object-cover rounded border" />
                         </div>
@@ -351,9 +425,10 @@ onMounted(() => {
                     <!-- Дополнительные изображения -->
                     <div class="col-span-2">
                         <label class="block text-sm font-medium text-brand-ink">Дополнительные изображения</label>
-                        <input type="file" accept="image/*" multiple
+                        <input id="images" type="file" accept="image/*" multiple
                             class="mt-1 block w-full text-sm text-brand-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-brand-sand file:text-brand hover:file:bg-brand-cream"
                             @change="handleImagesUpload" />
+                        <InputError class="mt-2" :message="errorFor('images')" />
                         <div v-if="imagesPreview.length" class="mt-2 flex flex-wrap gap-2">
                             <div v-for="(preview, index) in imagesPreview" :key="index" class="relative group">
                                 <img :src="preview" class="w-20 h-20 object-cover rounded border" />

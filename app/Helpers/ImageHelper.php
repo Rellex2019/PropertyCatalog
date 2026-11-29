@@ -6,24 +6,32 @@ class ImageHelper
 {
     public static function getImageUrl(string $path): string
     {
-        $appUrl = config('app.url');
-
-        // Если URL уже содержит http, возвращаем как есть
-        if (str_starts_with($path, 'http')) {
-            return $path;
-        }
-
-        // Если путь начинается со слеша, убираем его
-        $path = ltrim($path, '/');
-
-        return $appUrl.'/'.$path;
+        return self::normalize($path) ?? '';
     }
 
     public static function getStorageUrl(string $path): string
     {
-        $appUrl = config('app.url');
-        $path = ltrim($path, '/');
+        return '/storage/'.ltrim($path, '/');
+    }
 
-        return $appUrl.'/storage/'.$path;
+    public static function normalize(?string $path): ?string
+    {
+        if (! is_string($path) || $path === '') {
+            return null;
+        }
+
+        if (preg_match('#^https?://[^/]+(?=/storage/)#i', $path)) {
+            return preg_replace('#^https?://[^/]+(?=/storage/)#i', '', $path) ?? $path;
+        }
+
+        if (preg_match('#^https?://#i', $path)) {
+            return $path;
+        }
+
+        if (str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        return '/'.$path;
     }
 }
