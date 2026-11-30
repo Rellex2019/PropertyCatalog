@@ -32,6 +32,21 @@ class ImageHelper
             return $path;
         }
 
-        return '/'.$path;
+        return self::getStorageUrl($path);
+    }
+
+    public static function storagePath(?string $path): ?string
+    {
+        $normalized = self::normalize($path);
+
+        if (! $normalized || preg_match('#^https?://#i', $normalized)) {
+            return null;
+        }
+
+        if (str_starts_with($normalized, '/storage/')) {
+            return ltrim(substr($normalized, 9), '/');
+        }
+
+        return null;
     }
 }

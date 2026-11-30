@@ -397,7 +397,10 @@ const formattedPrice = computed(() => {
                                     :src="image" 
                                     :alt="`Фото ${index + 1}`"
                                     class="w-full h-full object-cover"
+                                    width="64"
+                                    height="64"
                                     loading="lazy"
+                                    decoding="async"
                                 />
                             </button>
                         </div>
@@ -569,9 +572,11 @@ const formattedPrice = computed(() => {
                     >
                         <Link :href="route('catalog.show', similarProperty.slug)">
                             <img 
-                                :src="similarProperty.image" 
+                                :src="similarProperty.thumbnail || similarProperty.image"
                                 :alt="`${similarProperty.title} — ${similarProperty.type}`"
                                 class="w-full h-36 sm:h-48 object-cover"
+                                width="640"
+                                height="480"
                                 loading="lazy"
                                 decoding="async"
                             />

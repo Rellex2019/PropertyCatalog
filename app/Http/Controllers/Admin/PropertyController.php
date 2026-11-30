@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helpers\ImageHelper;
+use App\Helpers\ImageVariantHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Property;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -115,17 +118,14 @@ class PropertyController extends Controller
 
         // Обработка главного изображения
         if ($request->hasFile('image')) {
-            $image = $request->file('image');
-            $path = $image->store('properties', 'public');
-            $validated['image'] = '/storage/'.$path;
+            $validated = array_merge($validated, $this->storeMainImage($request->file('image')));
         }
 
         // Обработка дополнительных изображений
         if ($request->hasFile('images')) {
             $images = [];
             foreach ($request->file('images') as $image) {
-                $path = $image->store('properties', 'public');
-                $images[] = '/storage/'.$path;
+                $images[] = ImageHelper::getStorageUrl($image->store('properties', 'public'));
             }
             $validated['images'] = $images;
         }
@@ -193,15 +193,17 @@ class PropertyController extends Controller
 
         // Обработка главного изображения
         if ($request->hasFile('image')) {
-            // Удаляем старое изображение
             if ($property->image) {
-                $oldPath = str_replace('/storage/', '', $property->image);
-                Storage::disk('public')->delete($oldPath);
+                $oldPath = ImageHelper::storagePath($property->image);
+
+                if ($oldPath) {
+                    Storage::disk('public')->delete($oldPath);
+                }
+
+                ImageVariantHelper::delete($property->thumbnail, $property->preview);
             }
 
-            $image = $request->file('image');
-            $path = $image->store('properties', 'public');
-            $validated['image'] = '/storage/'.$path;
+            $validated = array_merge($validated, $this->storeMainImage($request->file('image')));
         }
 
         // Обработка дополнительных изображений
@@ -209,15 +211,17 @@ class PropertyController extends Controller
             // Удаляем старые изображения
             if ($property->images) {
                 foreach ($property->images as $oldImage) {
-                    $oldPath = str_replace('/storage/', '', $oldImage);
-                    Storage::disk('public')->delete($oldPath);
+                    $oldPath = ImageHelper::storagePath($oldImage);
+
+                    if ($oldPath) {
+                        Storage::disk('public')->delete($oldPath);
+                    }
                 }
             }
 
             $images = [];
             foreach ($request->file('images') as $image) {
-                $path = $image->store('properties', 'public');
-                $images[] = '/storage/'.$path;
+                $images[] = ImageHelper::getStorageUrl($image->store('properties', 'public'));
             }
             $validated['images'] = $images;
         }
@@ -240,14 +244,22 @@ class PropertyController extends Controller
     {
         // Удаляем изображения
         if ($property->image) {
-            $path = str_replace('/storage/', '', $property->image);
-            Storage::disk('public')->delete($path);
+            $path = ImageHelper::storagePath($property->image);
+
+            if ($path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            ImageVariantHelper::delete($property->thumbnail, $property->preview);
         }
 
         if ($property->images) {
             foreach ($property->images as $image) {
-                $path = str_replace('/storage/', '', $image);
-                Storage::disk('public')->delete($path);
+                $path = ImageHelper::storagePath($image);
+
+                if ($path) {
+                    Storage::disk('public')->delete($path);
+                }
             }
         }
 
@@ -284,5 +296,21 @@ class PropertyController extends Controller
         $status = $property->is_featured ? 'добавлен в избранное' : 'удален из избранного';
 
         return back()->with('success', "Объект успешно {$status}!");
+    }
+
+    private function storeMainImage(UploadedFile $image): array
+    {
+        $path = $image->store('properties', 'public');
+        $variants = ImageVariantHelper::generate($path);
+
+        return [
+            'image' => ImageHelper::getStorageUrl($path),
+            'thumbnail' => $variants['thumbnail']
+                ? ImageHelper::getStorageUrl($variants['thumbnail'])
+                : null,
+            'preview' => $variants['preview']
+                ? ImageHelper::getStorageUrl($variants['preview'])
+                : null,
+        ];
     }
 }

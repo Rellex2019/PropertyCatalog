@@ -23,9 +23,11 @@ const formatPrice = (price) => new Intl.NumberFormat('ru-RU').format(price);
         >
             <div :class="wide ? 'relative h-56 w-full shrink-0 overflow-hidden md:h-auto md:min-h-[15rem] md:w-2/5 lg:w-[38%]' : 'relative h-60 overflow-hidden'">
                 <img
-                    :src="property.image"
+                    :src="property.thumbnail || property.image"
                     :alt="`${property.title} — ${property.type} в городе ${property.city || 'не указан'}`"
                     class="h-full w-full object-cover transition duration-500 hover:scale-105"
+                    width="640"
+                    height="480"
                     loading="lazy"
                     decoding="async"
                 />

@@ -11,11 +11,12 @@ RUN apt-get update \
         libicu-dev \
         libjpeg62-turbo-dev \
         libpng-dev \
+        libwebp-dev \
         libsqlite3-dev \
         libstdc++6 \
         libzip-dev \
         supervisor \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && (php -m | grep -qi '^bcmath$' || docker-php-ext-install bcmath) \
     && (php -m | grep -qi '^gd$' || docker-php-ext-install gd) \
     && (php -m | grep -qi '^intl$' || docker-php-ext-install intl) \

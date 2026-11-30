@@ -28,7 +28,7 @@ const heroImage = ref(placeholderImage);
 watch(
     () => props.featuredProperties,
     (items) => {
-        heroImage.value = items?.[0]?.image || placeholderImage;
+        heroImage.value = items?.[0]?.preview || items?.[0]?.image || placeholderImage;
     },
     { immediate: true },
 );
@@ -183,7 +183,10 @@ const homeSchema = computed(() => ({
                             :src="heroImage"
                             alt="Пример объекта недвижимости из каталога ДомГид"
                             class="relative h-[430px] w-full rounded-[2rem] object-cover shadow-2xl"
+                            width="1400"
+                            height="933"
                             fetchpriority="high"
+                            decoding="async"
                             @error="handleImageError"
                         />
                         <div class="absolute -bottom-8 -left-10 rounded-2xl bg-white p-5 text-brand-ink shadow-xl">
@@ -283,9 +286,11 @@ const homeSchema = computed(() => ({
                     >
                         <div class="relative h-60 overflow-hidden">
                             <img
-                                :src="property.image || placeholderImage"
+                                :src="property.thumbnail || property.image || placeholderImage"
                                 :alt="`${property.title} — ${property.type} в городе ${property.city || 'не указан'}`"
                                 class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                width="640"
+                                height="480"
                                 loading="lazy"
                                 decoding="async"
                                 @error="handleImageError"

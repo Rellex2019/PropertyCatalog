@@ -148,9 +148,13 @@ const closeMenu = () => {
                             </td>
                             <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                                 <img
-                                    :src="property.image || 'https://via.placeholder.com/50x50/15594F/F7F4EF?text=No+Image'"
+                                    :src="property.thumbnail || property.image || 'https://via.placeholder.com/50x50/15594F/F7F4EF?text=No+Image'"
                                     :alt="property.title"
                                     class="h-10 w-10 sm:h-12 sm:w-12 object-cover rounded"
+                                    width="48"
+                                    height="48"
+                                    loading="lazy"
+                                    decoding="async"
                                 >
                             </td>
                             <td class="px-3 sm:px-6 py-3 sm:py-4">
@@ -205,9 +209,13 @@ const closeMenu = () => {
                     <div class="flex justify-between items-start">
                         <div class="flex items-center gap-3">
                             <img
-                                :src="property.image || 'https://via.placeholder.com/50x50/15594F/F7F4EF?text=No+Image'"
+                                :src="property.thumbnail || property.image || 'https://via.placeholder.com/50x50/15594F/F7F4EF?text=No+Image'"
                                 :alt="property.title"
                                 class="h-14 w-14 object-cover rounded"
+                                width="56"
+                                height="56"
+                                loading="lazy"
+                                decoding="async"
                             >
                             <div>
                                 <div class="text-sm font-medium text-brand">

@@ -31,6 +31,8 @@ class Property extends Model
         'status',
         'image',
         'images',
+        'thumbnail',
+        'preview',
         'amenities',
         'is_featured',
         'is_active',
@@ -70,6 +72,8 @@ class Property extends Model
             fn ($image) => ImageHelper::normalize(is_string($image) ? $image : null),
             $this->images ?? [],
         )));
+        $data['thumbnail'] = ImageHelper::normalize($this->thumbnail) ?: ($data['image'] ?? null);
+        $data['preview'] = ImageHelper::normalize($this->preview) ?: ($data['image'] ?? null);
 
         return $data;
     }

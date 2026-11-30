@@ -3,5 +3,10 @@
 }
 
 ksenia.homes {
+    @storage path /storage/*
+    handle @storage {
+        reverse_proxy app:8000
+        header Cache-Control "public, max-age=31536000, immutable"
+    }
     reverse_proxy app:8000
 }
