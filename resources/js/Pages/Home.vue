@@ -41,7 +41,7 @@ const submitLead = () => {
     });
 };
 
-const placeholderImage = 'https://via.placeholder.com/1200x800/15594F/F7F4EF?text=KseniaHomes';
+const placeholderImage = 'https://via.placeholder.com/1200x800/15594F/F7F4EF?text=Ksenia Homes';
 const heroImage = ref(placeholderImage);
 
 watch(

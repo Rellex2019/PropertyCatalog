@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('properties', function (Blueprint $table) {
             $table->id();
             $table->string('title');
+            $table->string('slug')->unique();
             $table->text('description')->nullable();
             $table->decimal('price', 15, 2);
             $table->string('currency', 3)->default('₽');
@@ -23,11 +24,13 @@ return new class extends Migration
             $table->integer('rooms');
             $table->integer('floor');
             $table->integer('total_floors');
-            $table->string('type'); // Квартира, Дом, Таунхаус и т.д.
-            $table->string('status')->default('Продается'); // Продается, Продано
+            $table->string('type');
+            $table->string('status')->default('Продается');
             $table->string('image')->nullable();
-            $table->json('images')->nullable(); // Дополнительные фото
-            $table->json('amenities')->nullable(); // Удобства
+            $table->string('thumbnail')->nullable();
+            $table->string('preview')->nullable();
+            $table->json('images')->nullable();
+            $table->json('amenities')->nullable();
             $table->boolean('is_featured')->default(false);
             $table->boolean('is_active')->default(true);
             $table->timestamp('published_at')->nullable();
