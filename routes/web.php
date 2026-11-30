@@ -9,6 +9,25 @@ use Inertia\Inertia;
 
 Route::get('/', [PropertyController::class, 'home'])->name('home');
 Route::get('/sitemap.xml', [PropertyController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', function () {
+    $sitemap = url('/sitemap.xml');
+    $content = implode("\n", [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /dashboard',
+        'Disallow: /profile',
+        'Disallow: /login',
+        'Disallow: /register',
+        'Disallow: /password',
+        'Disallow: /verify-email',
+        'Disallow: /qr/',
+        '',
+        'Sitemap: '.$sitemap,
+        '',
+    ]);
+
+    return response($content, 200)->header('Content-Type', 'text/plain; charset=UTF-8');
+})->name('robots');
 
 Route::get('/privacy', fn () => Inertia::render('Legal/Privacy'))->name('privacy');
 Route::get('/cookies', fn () => Inertia::render('Legal/Cookies'))->name('cookies');
