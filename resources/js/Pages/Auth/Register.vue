@@ -30,7 +30,7 @@ const submit = () => {
     <AuthInputLayout>
         <SeoHead
             title="Регистрация"
-            description="Создайте аккаунт KseniaHomes, чтобы сохранять понравившиеся объекты недвижимости."
+            description="Создайте аккаунт Ksenia Homes, чтобы сохранять понравившиеся объекты недвижимости."
             :noindex="true"
         />
 

@@ -28,7 +28,7 @@ const submit = () => {
     <AuthInputLayout>
         <SeoHead
             title="Восстановление пароля"
-            description="Запросите ссылку для восстановления пароля от аккаунта KseniaHomes."
+            description="Запросите ссылку для восстановления пароля от аккаунта Ksenia Homes."
             :noindex="true"
         />
 

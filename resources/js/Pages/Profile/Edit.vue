@@ -18,7 +18,7 @@ defineProps({
 <template>
     <SeoHead
         title="Профиль"
-        description="Настройки профиля пользователя KseniaHomes."
+        description="Настройки профиля пользователя Ksenia Homes."
         :noindex="true"
     />
 

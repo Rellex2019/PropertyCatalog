@@ -37,7 +37,7 @@ const submit = () => {
     <AuthInputLayout>
         <SeoHead
             title="Новый пароль"
-            description="Установите новый пароль для аккаунта KseniaHomes."
+            description="Установите новый пароль для аккаунта Ksenia Homes."
             :noindex="true"
         />
 

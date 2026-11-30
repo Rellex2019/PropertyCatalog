@@ -29,8 +29,8 @@ function handleImageError() {
 
 <template>
     <SeoHead
-        title="KseniaHomes"
-        description="KseniaHomes — каталог недвижимости и полезные материалы о покупке жилья."
+        title="Ksenia Homes"
+        description="Ksenia Homes — каталог недвижимости и полезные материалы о покупке жилья."
         :noindex="true"
     />
     <div class="bg-gray-50 text-black/50 dark:bg-black dark:text-white/50">

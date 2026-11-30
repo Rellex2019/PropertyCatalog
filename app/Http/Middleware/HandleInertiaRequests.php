@@ -38,7 +38,7 @@ class HandleInertiaRequests extends Middleware
                 'is_main_admin' => $request->user()?->isMainAdmin() ?? false,
             ],
             'seo' => [
-                'siteName' => config('app.name', 'KseniaHomes'),
+                'siteName' => config('app.name', 'Ksenia Homes'),
                 'siteUrl' => rtrim((string) config('app.url'), '/'),
             ],
             'legal' => config('legal'),

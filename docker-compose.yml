@@ -4,7 +4,7 @@ services:
     image: property-catalog:local
     container_name: property-catalog
     environment:
-      APP_NAME: "${APP_NAME:-KseniaHomes}"
+      APP_NAME: "${APP_NAME:-Ksenia Homes}"
       APP_ENV: "${APP_ENV:-production}"
       APP_DEBUG: "${APP_DEBUG:-false}"
       APP_URL: "${APP_URL:-https://ksenia.homes}"

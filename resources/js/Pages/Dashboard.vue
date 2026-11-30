@@ -6,7 +6,7 @@ import SeoHead from '@/Components/SeoHead.vue';
 <template>
     <SeoHead
         title="Личный кабинет"
-        description="Личный кабинет пользователя KseniaHomes."
+        description="Личный кабинет пользователя Ksenia Homes."
         :noindex="true"
     />
 
