@@ -194,7 +194,7 @@ const submit = () => {
         }
     });
 
-    router.post(`/admin/properties/${props.property.id}`, formData, {
+        router.post(route('admin.properties.update', props.property.slug), formData, {
         preserveState: true,
         preserveScroll: false,
         onSuccess: () => {

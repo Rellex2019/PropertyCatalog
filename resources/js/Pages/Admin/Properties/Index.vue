@@ -40,7 +40,7 @@ const performSearch = () => {
 
 const deleteProperty = (property) => {
     if (confirm(`Вы уверены, что хотите удалить "${property.title}"?`)) {
-        router.delete(`/admin/properties/${property.id}`);
+        router.delete(route('admin.properties.destroy', property.slug));
     }
 };
 
@@ -182,7 +182,7 @@ const closeMenu = () => {
                             </td>
                             <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
                                 <Link 
-                                    :href="`/admin/properties/${property.id}/edit`"
+                                    :href="route('admin.properties.edit', property.slug)"
                                     class="text-brand hover:text-brand-forest mr-2 sm:mr-3"
                                 >
                                     Редактировать
@@ -255,7 +255,7 @@ const closeMenu = () => {
                         @click.stop
                     >
                         <Link 
-                            :href="`/admin/properties/${property.id}/edit`"
+                            :href="route('admin.properties.edit', property.slug)"
                             class="flex items-center gap-3 px-4 py-2.5 text-sm text-brand-ink hover:bg-brand-sand hover:text-brand transition-colors"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
