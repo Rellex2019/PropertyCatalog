@@ -27,7 +27,7 @@ const verificationLinkSent = computed(
     <AuthInputLayout>
         <SeoHead
             title="Подтверждение email"
-            description="Подтвердите адрес электронной почты, чтобы завершить регистрацию в ДомГид."
+            description="Подтвердите адрес электронной почты, чтобы завершить регистрацию в Ksenia Homes."
             :noindex="true"
         />
 

@@ -22,7 +22,7 @@ const props = defineProps({
 });
 
 const page = usePage();
-const siteName = computed(() => page.props.seo?.siteName || 'ДомГид');
+const siteName = computed(() => page.props.seo?.siteName || 'Ksenia Homes');
 const isOldName = computed(() => siteName.value.startsWith('Дом'));
 const nameStart = computed(() => (isOldName.value ? 'Дом' : siteName.value));
 const nameEnd = computed(() => (isOldName.value ? siteName.value.slice(3) : ''));

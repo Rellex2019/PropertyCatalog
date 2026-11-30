@@ -36,7 +36,7 @@ const submit = () => {
     <AuthInputLayout>
         <SeoHead
             title="Вход в аккаунт"
-            description="Войдите в ДомГид по email или телефону, чтобы сохранять избранное."
+            description="Войдите в Ksenia Homes по email или телефону, чтобы сохранять избранное."
             :noindex="true"
         />
 

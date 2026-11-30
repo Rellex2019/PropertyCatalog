@@ -19,7 +19,7 @@ const props = defineProps({
 });
 
 const catalogDescription = computed(() =>
-    `Каталог недвижимости ДомГид: ${props.total} актуальных объектов. Фильтруйте по типу, городу, цене и количеству комнат.`,
+    `Каталог недвижимости Ksenia Homes: ${props.total} актуальных объектов. Фильтруйте по типу, городу, цене и количеству комнат.`,
 );
 
 const catalogSchema = computed(() => ({

@@ -6,7 +6,7 @@ import SeoHead from '@/Components/SeoHead.vue';
 
 const page = usePage();
 const legal = computed(() => page.props.legal ?? {});
-const siteName = computed(() => page.props.seo?.siteName || 'ДомГид');
+const siteName = computed(() => page.props.seo?.siteName || 'Ksenia Homes');
 const value = (key, fallback) => legal.value[key] || fallback;
 </script>
 
@@ -14,7 +14,7 @@ const value = (key, fallback) => legal.value[key] || fallback;
     <GuestLayout>
         <SeoHead
             title="Политика cookie"
-            description="Какие cookie и данные браузера использует ДомГид и как изменить согласие."
+            description="Какие cookie и данные браузера использует Ksenia Homes и как изменить согласие."
             :noindex="true"
         />
 
