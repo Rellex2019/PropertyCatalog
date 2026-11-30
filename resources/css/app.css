@@ -24,7 +24,7 @@ html {
         --brand-gold-dark: 175 121 51;
         --brand-cream: 246 246 244;
         --brand-sand: 240 240 236;
-        --brand-line: 226 224 218;
+        --brand-line: 198 195 186;
         --brand-muted: 102 120 120;
         --brand-soft: 119 136 136;
         --brand-surface: var(--brand-default);
@@ -39,7 +39,7 @@ html {
         --surface-footer: 240 240 236;
         --surface-subtle: 240 240 236;
         --surface-overlay: 255 255 255;
-        --line: 226 224 218;
+        --line: 198 195 186;
         --accent: 199 138 66;
         --accent-light: 226 181 116;
         --accent-dark: 175 121 51;

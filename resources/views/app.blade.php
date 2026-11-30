@@ -18,10 +18,7 @@
 
                 const requested = new URLSearchParams(window.location.search).get('theme');
                 const dark = requested === 'dark'
-                    || (requested !== 'light' && (
-                        stored === 'dark'
-                        || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)
-                    ));
+                    || (requested !== 'light' && stored === 'dark');
 
                 document.documentElement.classList.toggle('dark', dark);
                 document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
