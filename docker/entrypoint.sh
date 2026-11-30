@@ -18,10 +18,18 @@ fi
 set_env() {
     key="$1"
     value="$2"
+    file_value="$value"
+    case "$value" in
+        *[[:space:]#\"]*) file_value="\"$value\"" ;;
+    esac
     if grep -q "^${key}=" .env; then
-        sed -i "s|^${key}=.*|${key}=${value}|" .env
+        __SETENV_K="$key" __SETENV_V="$file_value" awk '
+            $0 ~ "^"ENVIRON["__SETENV_K"]"=" {print ENVIRON["__SETENV_K"]"="ENVIRON["__SETENV_V"]; next}
+            {print}
+        ' .env > .env.tmp && mv .env.tmp .env
+        unset __SETENV_K __SETENV_V
     else
-        printf '%s=%s\n' "$key" "$value" >> .env
+        printf '%s=%s\n' "$key" "$file_value" >> .env
     fi
 }
 
