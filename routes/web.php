@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\LeadController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\QRController;
@@ -8,6 +9,10 @@ use Inertia\Inertia;
 
 Route::get('/', [PropertyController::class, 'home'])->name('home');
 Route::get('/sitemap.xml', [PropertyController::class, 'sitemap'])->name('sitemap');
+
+Route::get('/privacy', fn () => Inertia::render('Legal/Privacy'))->name('privacy');
+Route::get('/cookies', fn () => Inertia::render('Legal/Cookies'))->name('cookies');
+Route::post('/leads', [LeadController::class, 'store'])->middleware('throttle:6,1')->name('leads.store');
 
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');

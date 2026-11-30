@@ -1,5 +1,6 @@
 <script setup>
 import AuthNotice from '@/Components/AuthNotice.vue';
+import Checkbox from '@/Components/Checkbox.vue';
 import FieldHint from '@/Components/FieldHint.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -15,6 +16,7 @@ const form = useForm({
     phone: '',
     password: '',
     password_confirmation: '',
+    consent: false,
 });
 
 const submit = () => {
@@ -127,6 +129,23 @@ const submit = () => {
                     Повторите тот же пароль.
                 </FieldHint>
                 <InputError class="mt-2" :message="form.errors.password_confirmation" />
+            </div>
+
+            <div class="mt-5">
+                <label class="flex items-start gap-3 text-sm leading-6 text-brand-muted">
+                    <Checkbox v-model:checked="form.consent" class="mt-1" />
+                    <span>
+                        Я согласен на обработку персональных данных и ознакомлен с
+                        <Link
+                            :href="route('privacy')"
+                            class="text-brand underline"
+                            @click.stop
+                        >
+                            политикой конфиденциальности
+                        </Link>.
+                    </span>
+                </label>
+                <InputError class="mt-2" :message="form.errors.consent" />
             </div>
 
             <div class="mt-6 flex flex-wrap items-center justify-end gap-4">

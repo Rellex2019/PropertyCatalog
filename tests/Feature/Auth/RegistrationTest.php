@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Contact;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -24,6 +25,7 @@ class RegistrationTest extends TestCase
             'email' => 'test@example.com',
             'password' => '1234',
             'password_confirmation' => '1234',
+            'consent' => true,
         ]);
 
         $this->assertAuthenticated();
@@ -31,6 +33,11 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
             'role' => User::ROLE_USER,
+        ]);
+        $this->assertDatabaseHas('contacts', [
+            'kind' => Contact::KIND_ACCOUNT,
+            'email' => 'test@example.com',
+            'source' => 'registration',
         ]);
     }
 
@@ -41,6 +48,7 @@ class RegistrationTest extends TestCase
             'phone' => '+7 (999) 123-45-67',
             'password' => '1234',
             'password_confirmation' => '1234',
+            'consent' => true,
         ]);
 
         $this->assertAuthenticated();
@@ -57,6 +65,7 @@ class RegistrationTest extends TestCase
             'name' => 'No Contact',
             'password' => '1234',
             'password_confirmation' => '1234',
+            'consent' => true,
         ]);
 
         $response->assertSessionHasErrors(['email', 'phone']);
@@ -71,6 +80,7 @@ class RegistrationTest extends TestCase
             'role' => User::ROLE_MAIN_ADMIN,
             'password' => '1234',
             'password_confirmation' => '1234',
+            'consent' => true,
         ]);
 
         $this->assertDatabaseHas('users', [
@@ -86,6 +96,7 @@ class RegistrationTest extends TestCase
             'email' => 'invalid-email',
             'password' => '12',
             'password_confirmation' => '12',
+            'consent' => true,
         ])->assertSessionHasErrors([
             'name' => 'Поле имя обязательно для заполнения.',
             'email' => 'Введите корректный адрес email.',
@@ -100,8 +111,23 @@ class RegistrationTest extends TestCase
             'email' => 'confirm@example.com',
             'password' => '1234',
             'password_confirmation' => '4321',
+            'consent' => true,
         ])->assertSessionHasErrors([
             'password' => 'Поле пароль не совпадает с подтверждением.',
         ]);
+    }
+
+    public function test_registration_requires_consent(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'No Consent',
+            'email' => 'no-consent@example.com',
+            'password' => '1234',
+            'password_confirmation' => '1234',
+        ]);
+
+        $response->assertSessionHasErrors('consent');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'no-consent@example.com']);
     }
 }

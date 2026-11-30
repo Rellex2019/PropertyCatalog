@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Contact;
 use App\Models\User;
 use App\Support\PhoneNumber;
 use Closure;
@@ -48,6 +49,7 @@ class RegisteredUserController extends Controller
             ],
             'email' => ['nullable', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', 'string', Password::min(4)],
+            'consent' => ['accepted'],
         ]);
 
         if (! $request->filled('phone') && ! $request->filled('email')) {
@@ -63,6 +65,19 @@ class RegisteredUserController extends Controller
             'phone' => $validated['phone'] ?? null,
             'password' => $validated['password'],
             'role' => User::ROLE_USER,
+        ]);
+
+        Contact::create([
+            'kind' => Contact::KIND_ACCOUNT,
+            'user_id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'source' => 'registration',
+            'status' => 'active',
+            'consent' => true,
+            'consent_at' => now(),
+            'privacy_version' => config('legal.privacy_version'),
         ]);
 
         event(new Registered($user));

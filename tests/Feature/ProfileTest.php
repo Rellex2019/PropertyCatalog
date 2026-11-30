@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Contact;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -25,6 +26,15 @@ class ProfileTest extends TestCase
     {
         $user = User::factory()->create();
 
+        Contact::create([
+            'kind' => Contact::KIND_ACCOUNT,
+            'user_id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'source' => 'registration',
+            'status' => 'active',
+        ]);
+
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
@@ -41,6 +51,11 @@ class ProfileTest extends TestCase
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+        $this->assertDatabaseHas('contacts', [
+            'user_id' => $user->id,
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+        ]);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void

@@ -142,6 +142,8 @@ return [
     ],
     'attributes' => [
         'name' => 'имя',
+        'consent' => 'согласие на обработку персональных данных',
+        'message' => 'сообщение',
         'email' => 'email',
         'phone' => 'телефон',
         'password' => 'пароль',

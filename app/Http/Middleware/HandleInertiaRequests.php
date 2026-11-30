@@ -41,6 +41,7 @@ class HandleInertiaRequests extends Middleware
                 'siteName' => config('app.name', 'ДомГид'),
                 'siteUrl' => rtrim((string) config('app.url'), '/'),
             ],
+            'legal' => config('legal'),
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),

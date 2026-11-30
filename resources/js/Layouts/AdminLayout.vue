@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import SiteBrand from '@/Components/SiteBrand.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
+import CookieBanner from '@/Components/CookieBanner.vue';
 
 const page = usePage();
 const sidebarOpen = ref(false);
@@ -165,5 +166,6 @@ const toggleSidebar = () => {
                 </div>
             </main>
         </div>
+        <CookieBanner />
     </div>
 </template>

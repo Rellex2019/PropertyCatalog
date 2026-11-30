@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Contact;
 use App\Models\User;
 use App\Support\PhoneNumber;
 use App\Support\StrongPassword;
@@ -80,13 +81,23 @@ class UserController extends Controller
             ],
         ]);
 
-        User::create([
+        $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
             'password' => $validated['password'],
             'role' => $validated['role'],
             'email_verified_at' => now(),
+        ]);
+
+        Contact::create([
+            'kind' => Contact::KIND_ACCOUNT,
+            'user_id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'source' => 'admin',
+            'status' => 'active',
         ]);
 
         return redirect()->route('admin.users.index')

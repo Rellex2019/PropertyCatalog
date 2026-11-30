@@ -2,6 +2,8 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import SiteBrand from '@/Components/SiteBrand.vue';
+import CookieBanner from '@/Components/CookieBanner.vue';
+import { openCookieSettings } from '@/cookieConsent.js';
 
 const page = usePage();
 const currentYear = new Date().getFullYear();
@@ -19,7 +21,7 @@ const homeHref = (hash) => (isHome.value ? hash : `${route('home')}${hash}`);
                         Помогаем найти жильё, которое подходит по цене, месту и образу жизни.
                     </p>
                 </div>
-                <div class="grid grid-cols-2 gap-12 sm:grid-cols-3">
+                <div class="grid grid-cols-2 gap-12 sm:grid-cols-4">
                     <div>
                         <p class="text-sm font-semibold text-brand">Навигация</p>
                         <div class="mt-4 space-y-3 text-sm text-brand-muted">
@@ -45,11 +47,26 @@ const homeHref = (hash) => (isHome.value ? hash : `${route('home')}${hash}`);
                             <Link v-if="!$page.props.auth?.user" :href="route('register')" class="block transition hover:text-brand">Регистрация</Link>
                         </div>
                     </div>
+                    <div>
+                        <p class="text-sm font-semibold text-brand">Право</p>
+                        <div class="mt-4 space-y-3 text-sm text-brand-muted">
+                            <Link :href="route('privacy')" class="block transition hover:text-brand">Политика конфиденциальности</Link>
+                            <Link :href="route('cookies')" class="block transition hover:text-brand">Политика cookie</Link>
+                            <button
+                                type="button"
+                                class="block text-left transition hover:text-brand"
+                                @click="openCookieSettings"
+                            >
+                                Изменить cookie-решение
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
             <p class="mt-10 border-t border-brand-line pt-6 text-sm text-brand-soft">
                 © {{ currentYear }} {{ $page.props.seo?.siteName || 'ДомГид' }}. Все права защищены.
             </p>
         </div>
+        <CookieBanner />
     </footer>
 </template>

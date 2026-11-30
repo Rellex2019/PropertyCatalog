@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Contact;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -75,6 +76,11 @@ class UserManagementTest extends TestCase
             'email' => 'manager@example.com',
             'phone' => '+79991112233',
             'role' => User::ROLE_MANAGER,
+        ]);
+        $this->assertDatabaseHas('contacts', [
+            'kind' => Contact::KIND_ACCOUNT,
+            'email' => 'manager@example.com',
+            'source' => 'admin',
         ]);
     }
 
