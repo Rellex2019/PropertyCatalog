@@ -23,7 +23,7 @@ const submit = () => {
     <AuthInputLayout>
         <SeoHead
             title="Подтверждение пароля"
-            description="Подтвердите пароль для доступа к защищённому разделу ДомГид."
+            description="Подтвердите пароль для доступа к защищённому разделу KseniaHomes."
             :noindex="true"
         />
 

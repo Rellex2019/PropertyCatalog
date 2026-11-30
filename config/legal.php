@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'operator_name' => env('LEGAL_OPERATOR_NAME', 'ДомГид'),
+    'operator_name' => env('LEGAL_OPERATOR_NAME', 'KseniaHomes'),
     'operator_inn' => env('LEGAL_OPERATOR_INN', ''),
     'operator_address' => env('LEGAL_OPERATOR_ADDRESS', ''),
     'operator_email' => env('LEGAL_OPERATOR_EMAIL', env('MAIL_FROM_ADDRESS', 'hello@example.com')),

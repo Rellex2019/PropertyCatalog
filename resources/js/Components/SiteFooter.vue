@@ -64,7 +64,7 @@ const homeHref = (hash) => (isHome.value ? hash : `${route('home')}${hash}`);
                 </div>
             </div>
             <p class="mt-10 border-t border-brand-line pt-6 text-sm text-brand-soft">
-                © {{ currentYear }} {{ $page.props.seo?.siteName || 'ДомГид' }}. Все права защищены.
+                © {{ currentYear }} {{ $page.props.seo?.siteName || 'KseniaHomes' }}. Все права защищены.
             </p>
         </div>
         <CookieBanner />

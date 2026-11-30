@@ -2,8 +2,8 @@ import { ref } from 'vue';
 
 export const COOKIE_NAME = 'cookie_consent_v1';
 
-const CHANGE_EVENT = 'domgid:cookie-consent-changed';
-const OPEN_EVENT = 'domgid:open-cookie-settings';
+const CHANGE_EVENT = 'ksenia-homes:cookie-consent-changed';
+const OPEN_EVENT = 'ksenia-homes:open-cookie-settings';
 const MAX_AGE = 60 * 60 * 24 * 365;
 
 export const consent = ref('unknown');

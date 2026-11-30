@@ -41,7 +41,7 @@ const submitLead = () => {
     });
 };
 
-const placeholderImage = 'https://via.placeholder.com/1200x800/15594F/F7F4EF?text=DomGid';
+const placeholderImage = 'https://via.placeholder.com/1200x800/15594F/F7F4EF?text=KseniaHomes';
 const heroImage = ref(placeholderImage);
 
 watch(
@@ -124,7 +124,7 @@ const steps = [
 const homeSchema = computed(() => ({
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: page.props.seo?.siteName || 'ДомГид',
+    name: page.props.seo?.siteName || 'KseniaHomes',
     url: route('home'),
     description: 'Каталог квартир, домов и коммерческой недвижимости в России.',
     potentialAction: {
@@ -138,7 +138,7 @@ const homeSchema = computed(() => ({
 <template>
     <SeoHead
         title="Недвижимость: квартиры и дома"
-        description="ДомГид — каталог квартир, домов и коммерческой недвижимости. Сравнивайте варианты и находите жильё под свой бюджет."
+        description="KseniaHomes — каталог квартир, домов и коммерческой недвижимости. Сравнивайте варианты и находите жильё под свой бюджет."
         :image="heroImage"
         :canonical="route('home')"
         :schema="homeSchema"
@@ -200,7 +200,7 @@ const homeSchema = computed(() => ({
                         <div class="absolute -inset-6 rounded-[2.5rem] site-glow-gold-strong blur-2xl"></div>
                         <img
                             :src="heroImage"
-                            alt="Пример объекта недвижимости из каталога ДомГид"
+                            alt="Пример объекта недвижимости из каталога KseniaHomes"
                             class="relative h-[430px] w-full rounded-[2rem] object-cover shadow-2xl"
                             width="1400"
                             height="933"

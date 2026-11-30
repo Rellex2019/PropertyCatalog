@@ -35,7 +35,7 @@ const props = defineProps({
 
 const page = usePage();
 
-const siteName = computed(() => page.props.seo?.siteName || 'ДомГид');
+const siteName = computed(() => page.props.seo?.siteName || 'KseniaHomes');
 const baseUrl = computed(() => String(page.props.seo?.siteUrl || '').replace(/\/$/, ''));
 const fullTitle = computed(() => `${props.title} — ${siteName.value}`);
 

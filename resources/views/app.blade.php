@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="">
-        <meta name="description" content="ДомГид — каталог квартир, домов и коммерческой недвижимости. Найдите объект под ваш бюджет.">
+        <meta name="description" content="KseniaHomes — каталог квартир, домов и коммерческой недвижимости. Найдите объект под ваш бюджет.">
 
         <script>
             (() => {
@@ -25,7 +25,7 @@
             })();
         </script>
 
-        <title inertia>{{ config('app.name', 'ДомГид') }}</title>
+        <title inertia>{{ config('app.name', 'KseniaHomes') }}</title>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">

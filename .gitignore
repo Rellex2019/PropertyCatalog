@@ -15,8 +15,7 @@
 /auth.json
 /node_modules
 
-/bootstrap/ssr/assets/
-/bootstrap/ssr/ssr-manifest.json
+/bootstrap/ssr/
 
 /public/build
 /public/fonts-manifest.dev.json
