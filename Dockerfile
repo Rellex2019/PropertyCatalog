@@ -17,13 +17,15 @@ RUN apt-get update \
         libzip-dev \
         supervisor \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && rm -f /usr/local/etc/php/conf.d/docker-php-ext-gd.ini /usr/local/lib/php/extensions/*/gd.so \
+    && docker-php-ext-install -j"$(nproc)" gd \
     && (php -m | grep -qi '^bcmath$' || docker-php-ext-install bcmath) \
-    && (php -m | grep -qi '^gd$' || docker-php-ext-install gd) \
     && (php -m | grep -qi '^intl$' || docker-php-ext-install intl) \
     && (php -m | grep -qi '^mbstring$' || docker-php-ext-install mbstring) \
     && (php -m | grep -qi '^pcntl$' || docker-php-ext-install pcntl) \
     && (php -m | grep -qi '^pdo_sqlite$' || docker-php-ext-install pdo_sqlite) \
     && (php -m | grep -qi '^zip$' || docker-php-ext-install zip) \
+    && php -r 'if (!function_exists("imagewebp") || !function_exists("imagejpeg")) { fwrite(STDERR, "GD missing webp/jpeg\n"); exit(1); }' \
     && rm -rf /var/lib/apt/lists/*
 
 RUN printf 'upload_max_filesize=12M\npost_max_size=25M\nmemory_limit=256M\nmax_file_uploads=20\n' > /usr/local/etc/php/conf.d/zz-uploads.ini
