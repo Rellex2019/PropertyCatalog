@@ -43,6 +43,8 @@ set_env SESSION_DRIVER database
 set_env CACHE_STORE database
 set_env QUEUE_CONNECTION database
 set_env VITE_APP_NAME "${APP_NAME:-Ksenia Homes}"
+set_env MAIL_FROM_ADDRESS "${MAIL_FROM_ADDRESS:-ms.thekirz@gmail.com}"
+set_env LEGAL_OPERATOR_EMAIL "${LEGAL_OPERATOR_EMAIL:-ms.thekirz@gmail.com}"
 
 if ! grep -q '^APP_KEY=base64:' .env; then
     php artisan key:generate --force
