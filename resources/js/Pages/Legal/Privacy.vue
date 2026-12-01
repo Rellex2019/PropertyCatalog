@@ -30,7 +30,10 @@ const value = (key, fallback) => legal.value[key] || fallback;
                 <h2 class="text-lg font-semibold text-brand">1. Кто обрабатывает данные</h2>
                 <p>
                     Оператором персональных данных является {{ value('operator_name', siteName) }}.
-                    Реквизиты оператора: {{ value('operator_inn', 'ИНН не указан') }},
+                    Реквизиты оператора:
+                    <template v-if="value('operator_inn', '')">ИНН {{ value('operator_inn') }}</template>
+                    <template v-else>ИНН не указан</template>,
+                    <template v-if="value('operator_ogrnip', '')">ОГРНИП {{ value('operator_ogrnip') }}, </template>
                     {{ value('operator_address', 'адрес не указан') }}.
                     Связаться можно по адресу {{ value('operator_email', 'email не указан') }}
                     <template v-if="value('operator_phone', '')">или по телефону {{ value('operator_phone') }}</template>.

@@ -7,6 +7,8 @@ import { openCookieSettings } from '@/cookieConsent.js';
 
 const page = usePage();
 const currentYear = new Date().getFullYear();
+const legal = computed(() => page.props.legal ?? {});
+const siteName = computed(() => page.props.seo?.siteName || 'Ksenia Homes');
 const isHome = computed(() => page.url.split('?')[0].split('#')[0] === '/');
 const homeHref = (hash) => (isHome.value ? hash : `${route('home')}${hash}`);
 </script>
@@ -63,9 +65,17 @@ const homeHref = (hash) => (isHome.value ? hash : `${route('home')}${hash}`);
                     </div>
                 </div>
             </div>
-            <p class="mt-10 border-t border-brand-line pt-6 text-sm text-brand-soft">
-                © {{ currentYear }} {{ $page.props.seo?.siteName || 'Ksenia Homes' }}. Все права защищены.
-            </p>
+            <div class="mt-10 flex flex-col gap-3 border-t border-brand-line pt-6 text-sm text-brand-soft md:flex-row md:items-start md:justify-between">
+                <p>© {{ currentYear }} {{ siteName }}. Все права защищены.</p>
+                <address class="not-italic text-xs leading-6 text-brand-muted md:text-right">
+                    <span class="block">
+                        {{ legal.operator_name || siteName }}<template v-if="legal.operator_inn">, ИНН {{ legal.operator_inn }}</template><template v-if="legal.operator_ogrnip">, ОГРНИП {{ legal.operator_ogrnip }}</template>
+                    </span>
+                    <span v-if="legal.operator_email" class="block">
+                        email: <a :href="`mailto:${legal.operator_email}`" class="transition hover:text-brand">{{ legal.operator_email }}</a>
+                    </span>
+                </address>
+            </div>
         </div>
         <CookieBanner />
     </footer>

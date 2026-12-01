@@ -10,6 +10,7 @@ if (! is_string($operatorEmail) || $operatorEmail === '' || str_contains($operat
 return [
     'operator_name' => env('LEGAL_OPERATOR_NAME', 'Ksenia Homes'),
     'operator_inn' => env('LEGAL_OPERATOR_INN', ''),
+    'operator_ogrnip' => env('LEGAL_OPERATOR_OGRNIP', ''),
     'operator_address' => env('LEGAL_OPERATOR_ADDRESS', ''),
     'operator_email' => $operatorEmail,
     'operator_phone' => env('LEGAL_OPERATOR_PHONE', ''),
