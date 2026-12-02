@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Helpers\ImageHelper;
+use App\Support\CatalogCache;
 use Illuminate\Database\Eloquent\Attributes\RouteKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -48,6 +49,21 @@ class Property extends Model
         'is_active' => 'boolean',
         'published_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(function (Property $property): void {
+            CatalogCache::forgetProperty($property->slug);
+            $originalSlug = $property->getOriginal('slug');
+            if (is_string($originalSlug) && $originalSlug !== '' && $originalSlug !== $property->slug) {
+                CatalogCache::forgetProperty($originalSlug);
+            }
+        });
+
+        static::deleted(function (Property $property): void {
+            CatalogCache::forgetProperty($property->slug);
+        });
+    }
 
     public function getSlugOptions(): SlugOptions
     {

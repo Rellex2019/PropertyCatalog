@@ -5,10 +5,23 @@
 ksenia.homes {
     encode zstd gzip
 
+    @immutable path /build/* /fonts/*
+    handle @immutable {
+        reverse_proxy app:8000
+        header Cache-Control "public, max-age=31536000, immutable"
+    }
+
+    @favicon path /favicon.svg /favicon.ico
+    handle @favicon {
+        reverse_proxy app:8000
+        header Cache-Control "public, max-age=86400"
+    }
+
     @storage path /storage/*
     handle @storage {
         reverse_proxy app:8000
         header Cache-Control "public, max-age=31536000, immutable"
     }
+
     reverse_proxy app:8000
 }
