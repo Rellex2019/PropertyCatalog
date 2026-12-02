@@ -3,6 +3,8 @@
 }
 
 ksenia.homes {
+    encode zstd gzip
+
     @storage path /storage/*
     handle @storage {
         reverse_proxy app:8000
