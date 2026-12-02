@@ -29,9 +29,9 @@
         <title inertia>{{ config('app.name', 'Ksenia Homes') }}</title>
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
+        <link rel="preload" href="/fonts/figtree/figtree-400.ttf" as="font" type="font/ttf" crossorigin>
+        <link rel="preload" href="/fonts/figtree/figtree-500.ttf" as="font" type="font/ttf" crossorigin>
+        <link rel="preload" href="/fonts/figtree/figtree-600.ttf" as="font" type="font/ttf" crossorigin>
         <!-- Scripts -->
         @routes
         @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
