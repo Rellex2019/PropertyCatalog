@@ -1,5 +1,8 @@
 {
     email admin@ksenia.homes
+    servers {
+        protocols h1 h2
+    }
 }
 
 ksenia.homes {
