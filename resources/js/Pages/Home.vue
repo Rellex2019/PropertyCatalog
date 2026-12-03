@@ -54,7 +54,7 @@ const stats = computed(() => [
     { value: formatNumber(props.statistics?.cities), label: 'городов для поиска' },
 ]);
 
-const propertyTypes = ['Квартира', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'];
+const propertyTypes = ['Квартира', 'Студия', 'Апартаменты', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'];
 
 const searchForm = ref({
     type: '',
@@ -316,7 +316,7 @@ const homeSchema = computed(() => ({
                                 <h3 class="text-lg font-semibold leading-snug text-brand-ink group-hover:text-brand-gold-dark">{{ property.title }}</h3>
                                 <span v-if="property.is_featured" class="rounded-full bg-brand-gold-light/20 px-2.5 py-1 text-xs font-semibold text-brand-gold-dark">★</span>
                             </div>
-                            <p class="mt-2 text-sm text-brand-soft">{{ property.city }}, {{ property.address }}</p>
+                            <p class="mt-2 text-sm text-brand-soft">{{ property.city }}<template v-if="property.region && property.region !== property.city">, {{ property.region }}</template>, {{ property.address }}</p>
                             <div class="mt-5 flex items-center gap-5 border-t border-brand-line pt-4 text-sm text-brand-muted">
                                 <span>{{ property.area }} м²</span>
                                 <span>{{ property.rooms }} комн.</span>

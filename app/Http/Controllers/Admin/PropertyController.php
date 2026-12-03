@@ -17,6 +17,8 @@ class PropertyController extends Controller
 {
     private const STATUSES = ['Продается', 'Продано'];
 
+    private const TYPES = ['Квартира', 'Студия', 'Апартаменты', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'];
+
     /**
      * Список объектов недвижимости
      */
@@ -78,13 +80,28 @@ class PropertyController extends Controller
     public function create(): Response
     {
         return Inertia::render('Admin/Properties/Create', [
-            'types' => ['Квартира', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'],
+            'types' => self::TYPES,
             'statuses' => self::STATUSES,
+            'regions' => config('regions_ru'),
             'amenitiesList' => [
-                'Парковка', 'Лифт', 'Консьерж', 'Охрана', 'Детская площадка',
-                'Спортзал', 'Бассейн', 'Сауна', 'Wi-Fi', 'Кондиционер',
-                'Балкон', 'Терраса', 'Камин', 'Система умный дом',
-                'Мебель', 'Бытовая техника', 'Интернет', 'Кабельное ТВ',
+                'Балкон',
+                'Лифт',
+                'Паркинг',
+                'Охрана',
+                'Детская площадка',
+                'Консьерж',
+                'Бассейн',
+                'Сауна',
+                'Wi-Fi',
+                'Кондиционер',
+                'Мебель',
+                'Техника',
+                'Гараж',
+                'Система умного дома',
+                'Терраса',
+                'Панорамные окна',
+                'Кладовая',
+                'Вид на море',
             ],
         ]);
     }
@@ -96,16 +113,18 @@ class PropertyController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'seo_title' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'currency' => 'required|string|max:3',
+            'region' => ['required', 'string', Rule::in(config('regions_ru'))],
             'address' => 'required|string|max:255',
-            'city' => 'required|string|max:255',
+            'city' => 'required|string|max:100',
             'area' => 'required|numeric|min:0',
-            'rooms' => 'required|integer|min:0',
+            'rooms' => [Rule::requiredIf(fn () => $request->input('type') !== 'Студия'), 'nullable', 'integer', 'min:0'],
             'floor' => 'required|integer|min:0',
             'total_floors' => 'required|integer|min:0',
-            'type' => 'required|string',
+            'type' => ['required', 'string', Rule::in(self::TYPES)],
             'status' => ['required', Rule::in(self::STATUSES)],
             'image' => 'nullable|image|max:10240',
             'images' => 'nullable|array',
@@ -115,6 +134,11 @@ class PropertyController extends Controller
             'is_active' => 'boolean',
             'published_at' => 'nullable|date',
         ]);
+
+        if (($validated['type'] ?? null) === 'Студия') {
+            $validated['rooms'] = null;
+        }
+        $validated['seo_title'] = filled($validated['seo_title'] ?? null) ? trim((string) $validated['seo_title']) : null;
 
         // Обработка главного изображения
         if ($request->hasFile('image')) {
@@ -153,13 +177,28 @@ class PropertyController extends Controller
     {
         return Inertia::render('Admin/Properties/Edit', [
             'property' => $property,
-            'types' => ['Квартира', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'],
+            'types' => self::TYPES,
             'statuses' => self::STATUSES,
+            'regions' => config('regions_ru'),
             'amenitiesList' => [
-                'Парковка', 'Лифт', 'Консьерж', 'Охрана', 'Детская площадка',
-                'Спортзал', 'Бассейн', 'Сауна', 'Wi-Fi', 'Кондиционер',
-                'Балкон', 'Терраса', 'Камин', 'Система умный дом',
-                'Мебель', 'Бытовая техника', 'Интернет', 'Кабельное ТВ',
+                'Балкон',
+                'Лифт',
+                'Паркинг',
+                'Охрана',
+                'Детская площадка',
+                'Консьерж',
+                'Бассейн',
+                'Сауна',
+                'Wi-Fi',
+                'Кондиционер',
+                'Мебель',
+                'Техника',
+                'Гараж',
+                'Система умного дома',
+                'Терраса',
+                'Панорамные окна',
+                'Кладовая',
+                'Вид на море',
             ],
         ]);
     }
@@ -171,16 +210,18 @@ class PropertyController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'seo_title' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'currency' => 'required|string|max:3',
+            'region' => ['required', 'string', Rule::in(config('regions_ru'))],
             'address' => 'required|string|max:255',
-            'city' => 'required|string|max:255',
+            'city' => 'required|string|max:100',
             'area' => 'required|numeric|min:0',
-            'rooms' => 'required|integer|min:0',
+            'rooms' => [Rule::requiredIf(fn () => $request->input('type') !== 'Студия'), 'nullable', 'integer', 'min:0'],
             'floor' => 'required|integer|min:0',
             'total_floors' => 'required|integer|min:0',
-            'type' => 'required|string',
+            'type' => ['required', 'string', Rule::in(self::TYPES)],
             'status' => ['required', Rule::in(self::STATUSES)],
             'image' => 'nullable|image|max:10240',
             'images' => 'nullable|array',
@@ -190,6 +231,11 @@ class PropertyController extends Controller
             'is_active' => 'boolean',
             'published_at' => 'nullable|date',
         ]);
+
+        if (($validated['type'] ?? null) === 'Студия') {
+            $validated['rooms'] = null;
+        }
+        $validated['seo_title'] = filled($validated['seo_title'] ?? null) ? trim((string) $validated['seo_title']) : null;
 
         // Обработка главного изображения
         if ($request->hasFile('image')) {

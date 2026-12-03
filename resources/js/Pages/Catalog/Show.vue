@@ -11,7 +11,8 @@ defineOptions({
 const props = defineProps({
     property: Object,
     similarProperties: Array,
-    propertyUrl: String
+    propertyUrl: String,
+    seoTitle: String,
 });
 
 // Состояние для QR-кода
@@ -64,7 +65,7 @@ const seoDescription = computed(() => {
 const propertySchema = computed(() => ({
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: props.property.title,
+    name: props.seoTitle || props.property.seo_title || props.property.title,
     description: seoDescription.value,
     image: [mainImage.value],
     sku: `property-${props.property.id}`,
@@ -261,7 +262,7 @@ const formattedPrice = computed(() => {
 
 <template>
     <SeoHead
-        :title="property.title"
+        :title="seoTitle || property.seo_title || property.title"
         :description="seoDescription"
         :image="mainImage"
         :canonical="propertyUrl"
@@ -417,7 +418,7 @@ const formattedPrice = computed(() => {
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
-                            <span class="truncate">{{ property.address }}, {{ property.city }}</span>
+                            <span class="truncate">{{ property.city }}<template v-if="property.region && property.region !== property.city">, {{ property.region }}</template>, {{ property.address }}</span>
                         </p>
 
                         <div class="flex items-center mb-4 sm:mb-6">
@@ -432,7 +433,7 @@ const formattedPrice = computed(() => {
                                 <span class="block text-[10px] sm:text-sm text-brand-muted">Площадь</span>
                                 <span class="text-base sm:text-lg font-semibold">{{ property.area }} м²</span>
                             </div>
-                            <div class="p-2 sm:p-3 bg-brand-cream rounded-xl">
+                            <div v-if="property.type !== 'Студия'" class="p-2 sm:p-3 bg-brand-cream rounded-xl">
                                 <span class="block text-[10px] sm:text-sm text-brand-muted">Комнат</span>
                                 <span class="text-base sm:text-lg font-semibold">{{ property.rooms }}</span>
                             </div>

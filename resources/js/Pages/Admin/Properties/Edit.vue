@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, reactive, ref, onMounted } from 'vue';
+import { computed, nextTick, reactive, ref, onMounted, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import InputError from '@/Components/InputError.vue';
@@ -12,14 +12,17 @@ const props = defineProps({
     property: Object,
     types: Array,
     statuses: Array,
+    regions: Array,
     amenitiesList: Array
 });
 
 const form = reactive({
     title: props.property.title,
+    seo_title: props.property.seo_title || '',
     description: props.property.description || '',
     price: props.property.price,
     currency: props.property.currency || '₽',
+    region: props.property.region || '',
     address: props.property.address,
     city: props.property.city,
     area: props.property.area,
@@ -44,14 +47,18 @@ const imagePreview = ref(null);
 const imagesPreview = ref([]);
 const existingImages = ref(props.property.images || []);
 const amenitiesForm = ref([]);
+const isStudio = computed(() => form.type === 'Студия');
+watch(isStudio, (value) => { if (value) form.rooms = ''; });
 
 const allErrors = computed(() => ({ ...errors.value, ...localErrors.value }));
 
 const fieldIds = {
     title: 'title',
+    seo_title: 'seo_title',
     description: 'description',
     price: 'price',
     currency: 'currency',
+    region: 'region',
     address: 'address',
     city: 'city',
     area: 'area',
@@ -235,10 +242,15 @@ onMounted(() => {
                     <!-- Название -->
                     <div class="col-span-2">
                         <label class="block text-sm font-medium text-brand-ink">Название *</label>
-                        <input id="title" v-model="form.title" type="text" required
-                            class="site-input mt-1"
-  />
+                        <input id="title" v-model="form.title" type="text" required class="site-input mt-1" />
                         <InputError class="mt-2" :message="errorFor('title')" />
+                    </div>
+
+                    <div class="col-span-2">
+                        <label class="block text-sm font-medium text-brand-ink">SEO-заголовок <span class="ml-1 text-xs font-normal text-red-500">(необязательно, генерируется автоматически)</span></label>
+                        <input id="seo_title" v-model="form.seo_title" type="text" class="site-input mt-1" placeholder="Например: Купить 2-комнатную квартиру 54 м² в Москве, Тверская улица" />
+                        <InputError class="mt-2" :message="errorFor('seo_title')" />
+                        <p class="mt-1 text-xs text-brand-muted">Если оставить пустым, заголовок для поисковиков будет сгенерирован автоматически.</p>
                     </div>
 
                     <!-- Описание -->
@@ -282,6 +294,14 @@ onMounted(() => {
                     </div>
 
                     <!-- Город -->
+
+                    <div>
+                        <label class="block text-sm font-medium text-brand-ink">Регион *</label>
+                        <input id="region" v-model="form.region" type="text" required list="russia-regions-edit" class="site-input mt-1" placeholder="Начните вводить и выберите регион" />
+                        <datalist id="russia-regions-edit"><option v-for="r in regions" :key="r" :value="r" /></datalist>
+                        <InputError class="mt-2" :message="errorFor('region')" />
+                        <p class="mt-1 text-xs text-brand-muted">Только Россия: выберите значение из списка.</p>
+                    </div>
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Город *</label>
                         <input id="city" v-model="form.city" type="text" required
@@ -300,15 +320,13 @@ onMounted(() => {
                     </div>
 
                     <!-- Комнаты -->
-                    <div>
-                        <label class="block text-sm font-medium text-brand-ink">Комнат *</label>
-                        <input id="rooms" v-model="form.rooms" type="number" required min="0"
-                            class="site-input mt-1"
-  />
+                    
+                    <div v-if="!isStudio">
+                        <label class="block text-sm font-medium text-brand-ink">Комнаты *</label>
+                        <input id="rooms" v-model="form.rooms" type="number" :required="!isStudio" min="0" class="site-input mt-1" />
                         <InputError class="mt-2" :message="errorFor('rooms')" />
                     </div>
 
-                    <!-- Этаж -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Этаж *</label>
                         <input id="floor" v-model="form.floor" type="number" required min="0"

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import FieldHint from '@/Components/FieldHint.vue';
@@ -12,16 +12,19 @@ defineOptions({
 const props = defineProps({
     types: Array,
     statuses: Array,
+    regions: Array,
     amenitiesList: Array
 });
 
 // Форма
 const form = reactive({
     title: '',
+    seo_title: '',
     description: '',
     price: '',
     currency: '₽',
     address: '',
+    region: '',
     city: '',
     area: '',
     rooms: '',
@@ -41,6 +44,8 @@ const submitting = ref(false);
 const errors = ref({});
 const localErrors = ref({});
 const amenitiesInput = ref('');
+const isStudio = computed(() => form.type === 'Студия');
+watch(isStudio, (value) => { if (value) form.rooms = ''; });
 const imagePreview = ref(null);
 const imagesPreview = ref([]);
 
@@ -48,9 +53,11 @@ const allErrors = computed(() => ({ ...errors.value, ...localErrors.value }));
 
 const fieldIds = {
     title: 'title',
+    seo_title: 'seo_title',
     description: 'description',
     price: 'price',
     currency: 'currency',
+    region: 'region',
     address: 'address',
     city: 'city',
     area: 'area',
@@ -278,6 +285,19 @@ const submit = () => {
 
                     <!-- Город -->
                     <div>
+                        <label class="block text-sm font-medium text-brand-ink">Регион *</label>
+                        <input id="region" v-model="form.region" type="text" required list="russia-regions-create"
+                            class="site-input mt-1"
+                            placeholder="Начните вводить и выберите регион"
+                        />
+                        <datalist id="russia-regions-create">
+                            <option v-for="r in regions" :key="r" :value="r" />
+                        </datalist>
+                        <InputError class="mt-2" :message="errorFor('region')" />
+                        <p class="mt-1 text-xs text-brand-muted">Только Россия: выберите значение из списка.</p>
+                    </div>
+
+                    <div>
                         <label class="block text-sm font-medium text-brand-ink">Город *</label>
                         <input id="city" v-model="form.city" type="text" required
                             class="site-input mt-1"
@@ -303,19 +323,18 @@ const submit = () => {
                     </div>
 
                     <!-- Комнаты -->
-                    <div>
-                        <label class="block text-sm font-medium text-brand-ink">Комнат *</label>
-                        <input id="rooms" v-model="form.rooms" type="number" required min="0"
+                    <div v-if="!isStudio">
+                        <label class="block text-sm font-medium text-brand-ink">Комнаты *</label>
+                        <input id="rooms" v-model="form.rooms" type="number" :required="!isStudio" min="0"
                             class="site-input mt-1"
                             placeholder="Например, 2"
-  />
+                        />
                         <InputError class="mt-2" :message="errorFor('rooms')" />
-                        <FieldHint :show="form.rooms.length > 0">
-                            Для студии укажите 0.
+                        <FieldHint :show="String(form.rooms).length > 0">
+                            Количество комнат.
                         </FieldHint>
                     </div>
 
-                    <!-- Этаж -->
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Этаж *</label>
                         <input id="floor" v-model="form.floor" type="number" required min="0"
@@ -423,7 +442,7 @@ const submit = () => {
                     <!-- Главное изображение -->
                     <div class="col-span-2">
                         <label class="block text-sm font-medium text-brand-ink">Главное изображение</label>
-                        <input id="image" type="file" accept="image/*"
+                        <input id="image" v-once type="file" accept="image/*"
                             class="mt-1 block w-full text-sm text-brand-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-brand-sand file:text-brand hover:file:bg-brand-cream"
                             @change="handleImageUpload" />
                         <InputError class="mt-2" :message="errorFor('image')" />
@@ -438,7 +457,7 @@ const submit = () => {
                     <!-- Дополнительные изображения -->
                     <div class="col-span-2">
                         <label class="block text-sm font-medium text-brand-ink">Дополнительные изображения</label>
-                        <input id="images" type="file" accept="image/*" multiple
+                        <input id="images" v-once type="file" accept="image/*" multiple
                             class="mt-1 block w-full text-sm text-brand-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-brand-sand file:text-brand hover:file:bg-brand-cream"
                             @change="handleImagesUpload" />
                         <InputError class="mt-2" :message="errorFor('images')" />

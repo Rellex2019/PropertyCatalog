@@ -19,9 +19,11 @@ class Property extends Model
     protected $fillable = [
         'title',
         'slug',
+        'seo_title',
         'description',
         'price',
         'currency',
+        'region',
         'address',
         'city',
         'area',
@@ -73,10 +75,124 @@ class Property extends Model
             ->slugsShouldBeNoLongerThan(120);
     }
 
-    // Аксессор для форматирования цены
     public function getFormattedPriceAttribute(): string
     {
         return number_format($this->price, 0, '.', ' ').' '.$this->currency;
+    }
+
+    public static function generateSeoTitle(array|self $property): string
+    {
+        $type = is_array($property) ? ($property['type'] ?? '') : ($property->type ?? '');
+        $rooms = is_array($property) ? ($property['rooms'] ?? null) : $property->rooms;
+        $area = is_array($property) ? ($property['area'] ?? null) : $property->area;
+        $city = is_array($property) ? ($property['city'] ?? '') : ($property->city ?? '');
+        $region = is_array($property) ? ($property['region'] ?? '') : ($property->region ?? '');
+        $address = is_array($property) ? ($property['address'] ?? '') : ($property->address ?? '');
+        $status = is_array($property) ? ($property['status'] ?? '') : ($property->status ?? '');
+
+        $action = $status === 'Продано' ? 'Продана' : 'Купить';
+        $subject = self::seoSubject($type, $rooms, $area);
+        $location = self::seoLocation($city, $region, $address);
+
+        $title = trim($action.' '.$subject);
+        if ($location !== '') {
+            $title .= ' в '.$location;
+        }
+
+        return $title;
+    }
+
+    public function getSeoTitleAttribute(): string
+    {
+        $manual = trim((string) ($this->attributes['seo_title'] ?? ''));
+        if ($manual !== '') {
+            return $manual;
+        }
+
+        return self::generateSeoTitle($this);
+    }
+
+    private static function seoSubject(string $type, mixed $rooms, mixed $area): string
+    {
+        $areaValue = is_numeric($area) ? (float) $area : null;
+        $areaText = $areaValue !== null ? rtrim(rtrim(number_format($areaValue, 1, '.', ''), '0'), '.').' м²' : '';
+
+        return match ($type) {
+            'Квартира' => trim(self::roomsLabel($rooms).' квартиру'.($areaText !== '' ? ' '.$areaText : '')),
+            'Студия' => trim('студию'.($areaText !== '' ? ' '.$areaText : '')),
+            'Апартаменты' => trim('апартаменты'.($areaText !== '' ? ' '.$areaText : '')),
+            'Дом' => trim('дом'.($areaText !== '' ? ' '.$areaText : '')),
+            'Таунхаус' => trim('таунхаус'.($areaText !== '' ? ' '.$areaText : '')),
+            'Коммерческая' => trim('коммерческую недвижимость'.($areaText !== '' ? ' '.$areaText : '')),
+            'Земельный участок' => trim('земельный участок'.($areaText !== '' ? ' '.$areaText : '')),
+            default => trim(($type !== '' ? mb_strtolower($type) : 'объект недвижимости').($areaText !== '' ? ' '.$areaText : '')),
+        };
+    }
+
+    private static function roomsLabel(mixed $rooms): string
+    {
+        if (! is_numeric($rooms)) {
+            return '';
+        }
+
+        $count = (int) $rooms;
+        if ($count <= 0) {
+            return '';
+        }
+
+        $mod10 = $count % 10;
+        $mod100 = $count % 100;
+        if ($mod10 === 1 && $mod100 !== 11) {
+            $suffix = 'комнатную';
+        } elseif ($mod10 >= 2 && $mod10 <= 4 && ($mod100 < 12 || $mod100 > 14)) {
+            $suffix = 'комнатные';
+        } else {
+            $suffix = 'комнатную';
+        }
+
+        return $count.'-'.$suffix;
+    }
+
+    private static function seoLocation(string $city, string $region, string $address): string
+    {
+        $parts = [];
+        $city = trim($city);
+        $region = trim($region);
+        $address = trim($address);
+
+        $locality = $city !== '' ? $city : $region;
+        if ($locality !== '') {
+            $parts[] = $locality;
+        }
+
+        $street = self::streetFromAddress($address, $city);
+        if ($street !== '') {
+            $parts[] = $street;
+        } elseif ($city !== '' && $region !== '' && mb_strtolower($city) !== mb_strtolower($region)) {
+            $parts[] = $region;
+        }
+
+        return implode(', ', array_values(array_unique(array_filter($parts))));
+    }
+
+    private static function streetFromAddress(string $address, string $city): string
+    {
+        $address = trim(preg_replace('/\s+/', ' ', $address) ?? '');
+        $city = trim($city);
+        if ($address === '') {
+            return '';
+        }
+
+        if ($city !== '') {
+            $pattern = '/^'.preg_quote($city, '/').'[\s,]+/iu';
+            $address = trim((string) preg_replace($pattern, '', $address));
+        }
+
+        $address = trim(preg_replace('/^(Россия|РФ)[\s,]+/iu', '', $address) ?? '');
+        $address = preg_replace('/,\s*(?:д\.?|дом|кв\.?|квартира|корп\.?|корпус)\s*[^,]+$/iu', '', $address) ?? $address;
+        $address = preg_replace('/\s+(?:д\.?|дом|кв\.?|квартира|корп\.?|корпус)\s*\S+$/iu', '', $address) ?? $address;
+
+        return trim($address, ' ,');
     }
 
     public function toArray(): array
@@ -90,6 +206,7 @@ class Property extends Model
         )));
         $data['thumbnail'] = ImageHelper::normalize($this->thumbnail) ?: ($data['image'] ?? null);
         $data['preview'] = ImageHelper::normalize($this->preview) ?: ($data['image'] ?? null);
+        $data['seo_title'] = $this->seo_title;
 
         return $data;
     }

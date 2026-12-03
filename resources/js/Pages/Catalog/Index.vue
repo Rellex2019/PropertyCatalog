@@ -41,7 +41,7 @@ const catalogSchema = computed(() => ({
 
 const page = usePage();
 
-const propertyTypes = ['Квартира', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'];
+const propertyTypes = ['Квартира', 'Студия', 'Апартаменты', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'];
 
 const initialFilters = () => {
     const params = new URLSearchParams(page.url.split('?')[1] || '');

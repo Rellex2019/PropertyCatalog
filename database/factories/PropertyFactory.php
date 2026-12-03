@@ -12,9 +12,10 @@ class PropertyFactory extends Factory
 
     public function definition(): array
     {
-        $types = ['Квартира', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'];
+        $types = ['Квартира', 'Студия', 'Апартаменты', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'];
         $statuses = ['Продается', 'Продано'];
-        $cities = ['Москва', 'Санкт-Петербург', 'Казань', 'Новосибирск', 'Екатеринбург', 'Сочи'];
+        $cities = ['Москва', 'Санкт-Петербург', 'Казань', 'Краснодар', 'Екатеринбург', 'Сочи'];
+        $regions = config('regions_ru');
 
         $price = $this->faker->numberBetween(5000000, 100000000);
 
@@ -24,6 +25,7 @@ class PropertyFactory extends Factory
             'price' => $price,
             'currency' => '₽',
             'address' => $this->faker->streetAddress,
+            'region' => $this->faker->randomElement($regions),
             'city' => $this->faker->randomElement($cities),
             'area' => $this->faker->numberBetween(30, 300),
             'rooms' => $this->faker->numberBetween(1, 6),
@@ -44,9 +46,23 @@ class PropertyFactory extends Factory
             ], 4),
             'is_featured' => $this->faker->boolean(20),
             'is_active' => true,
+            'seo_title' => null,
             'published_at' => $this->faker->dateTimeBetween('-3 months', 'now'),
             'created_at' => now(),
             'updated_at' => now(),
         ];
+    }
+
+    public function configure(): static
+    {
+        return $this->afterMaking(function (Property $property) {
+            if ($property->type === 'Студия') {
+                $property->rooms = null;
+            }
+        })->afterCreating(function (Property $property) {
+            if ($property->type === 'Студия' && $property->rooms !== null) {
+                $property->forceFill(['rooms' => null])->saveQuietly();
+            }
+        });
     }
 }

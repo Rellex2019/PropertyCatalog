@@ -54,7 +54,7 @@ const formatPrice = (price) => new Intl.NumberFormat('ru-RU').format(price);
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    {{ property.city }}, {{ property.address }}
+                    {{ property.city }}<template v-if="property.region && property.region !== property.city">, {{ property.region }}</template>, {{ property.address }}
                 </p>
 
                 <div :class="wide ? 'mt-5 grid grid-cols-2 gap-3 border-y border-brand-line py-4 sm:grid-cols-4' : 'mt-5 grid grid-cols-3 gap-2 border-y border-brand-line py-4 text-center'">

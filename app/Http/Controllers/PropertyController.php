@@ -191,10 +191,13 @@ class PropertyController extends Controller
                 ->limit(3)
                 ->get();
 
+            $fresh = $property->fresh() ?? $property;
+
             return [
-                'property' => ($property->fresh() ?? $property)->toArray(),
+                'property' => $fresh->toArray(),
                 'similarProperties' => $similarProperties->toArray(),
                 'propertyUrl' => route('catalog.show', $property->slug),
+                'seoTitle' => $fresh->seo_title,
             ];
         });
 
