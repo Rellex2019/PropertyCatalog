@@ -27,15 +27,22 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request): RedirectResponse|\Symfony\Component\HttpFoundation\Response
     {
         $request->authenticate();
 
         $request->session()->regenerate();
 
         $destination = Auth::user()?->canAccessAdmin() ? 'admin.dashboard' : 'dashboard';
+        $intended = $request->session()->pull('url.intended', route($destination, absolute: false));
+        $path = parse_url($intended, PHP_URL_PATH) ?? '/';
+        $isAdminPath = $path === '/admin' || str_starts_with($path, '/admin/');
 
-        return redirect()->intended(route($destination, absolute: false));
+        if ($isAdminPath && $request->header('X-Inertia')) {
+            return Inertia::location($intended);
+        }
+
+        return redirect()->to($intended);
     }
 
     /**

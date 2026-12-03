@@ -117,13 +117,13 @@ onBeforeUnmount(() => {
 
         <div
             :class="isFilterOpen
-                ? 'fixed inset-y-0 left-0 z-50 flex w-[88vw] max-w-sm flex-col overflow-y-auto rounded-none border-r border-brand-line shadow-2xl lg:static lg:z-auto lg:w-auto lg:max-w-none lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl'
+                ? 'fixed inset-y-0 left-0 z-50 flex w-[82vw] max-w-[320px] flex-col overflow-y-auto rounded-none border-r border-brand-line shadow-2xl sm:w-[360px] sm:max-w-[360px] lg:static lg:z-auto lg:w-auto lg:max-w-none lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl'
                 : 'hidden flex-col lg:flex lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto'"
             :role="isFilterOpen ? 'dialog' : undefined"
             :aria-modal="isFilterOpen ? 'true' : undefined"
             class="site-card overflow-hidden border-brand-line p-0 shadow-lg"
         >
-            <div class="site-filter-header flex items-start justify-between gap-3 p-5">
+            <div class="site-filter-header flex items-start justify-between gap-3 p-4 sm:p-5">
                 <div class="flex items-start gap-3">
                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand text-white shadow-sm">
                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -146,7 +146,7 @@ onBeforeUnmount(() => {
                 </button>
             </div>
 
-            <div class="p-5 sm:p-6">
+            <div class="p-4 sm:p-6">
                 <div v-if="activeFilters.length" class="mb-5 flex flex-wrap gap-2">
                     <span
                         v-for="(item, index) in activeFilters"
