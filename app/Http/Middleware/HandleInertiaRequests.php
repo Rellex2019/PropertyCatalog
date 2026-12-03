@@ -10,10 +10,15 @@ class HandleInertiaRequests extends Middleware
 {
     /**
      * The root template that is loaded on the first page visit.
-     *
-     * @var string
      */
-    protected $rootView = 'app';
+    public function rootView(Request $request): string
+    {
+        if ($request->is('admin') || $request->is('admin/*')) {
+            return 'admin';
+        }
+
+        return 'app';
+    }
 
     /**
      * Determine the current asset version.
