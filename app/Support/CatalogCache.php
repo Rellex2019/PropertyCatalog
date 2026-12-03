@@ -6,9 +6,11 @@ use Illuminate\Support\Facades\Cache;
 
 class CatalogCache
 {
-    public const HOME_KEY = 'home:payload';
+    public const PAYLOAD_VERSION = 2;
 
-    public const CATALOG_INDEX_KEY = 'catalog:index:payload';
+    public const HOME_KEY = 'home:v'.self::PAYLOAD_VERSION.':payload';
+
+    public const CATALOG_INDEX_KEY = 'catalog:index:v'.self::PAYLOAD_VERSION.':payload';
 
     public const SITEMAP_KEY = 'sitemap:xml';
 
@@ -26,7 +28,7 @@ class CatalogCache
 
     public static function propertyShowKey(string $slug): string
     {
-        return 'property:show:'.$slug;
+        return 'property:show:v'.self::PAYLOAD_VERSION.':'.$slug;
     }
 
     public static function searchKey(array $params): string
@@ -34,7 +36,7 @@ class CatalogCache
         ksort($params);
         $version = (int) Cache::get(self::SEARCH_VERSION_KEY, 1);
 
-        return 'catalog:search:v'.$version.':'.md5(json_encode($params));
+        return 'catalog:search:pv'.self::PAYLOAD_VERSION.':v'.$version.':'.md5(json_encode($params));
     }
 
     public static function forgetProperty(?string $slug = null): void

@@ -5,6 +5,13 @@ import SiteBrand from '@/Components/SiteBrand.vue';
 import CookieBanner from '@/Components/CookieBanner.vue';
 import { openCookieSettings } from '@/cookieConsent.js';
 
+defineProps({
+    showCookieBanner: {
+        type: Boolean,
+        default: true,
+    },
+});
+
 const page = usePage();
 const currentYear = new Date().getFullYear();
 const legal = computed(() => page.props.legal ?? {});
@@ -77,6 +84,6 @@ const homeHref = (hash) => (isHome.value ? hash : `${route('home')}${hash}`);
                 </address>
             </div>
         </div>
-        <CookieBanner />
+        <CookieBanner v-if="showCookieBanner" />
     </footer>
 </template>

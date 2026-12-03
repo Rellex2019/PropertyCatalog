@@ -84,8 +84,8 @@ class PropertyController extends Controller
                 ]);
 
             return [
-                'featuredProperties' => $featured,
-                'popularCities' => $popularCities,
+                'featuredProperties' => $featured->toArray(),
+                'popularCities' => $popularCities->toArray(),
                 'statistics' => [
                     'total' => Property::active()->count(),
                     'for_sale' => Property::active()->where('status', 'Продаётся')->count(),
@@ -107,7 +107,7 @@ class PropertyController extends Controller
                 ->get();
 
             return [
-                'properties' => $properties,
+                'properties' => $properties->toArray(),
                 'total' => Property::active()->count(),
             ];
         });
@@ -172,7 +172,7 @@ class PropertyController extends Controller
             $properties = $query->take(50)->get();
 
             return [
-                'properties' => $properties,
+                'properties' => $properties->toArray(),
                 'total' => $total,
             ];
         });
@@ -192,8 +192,8 @@ class PropertyController extends Controller
                 ->get();
 
             return [
-                'property' => $property->fresh() ?? $property,
-                'similarProperties' => $similarProperties,
+                'property' => ($property->fresh() ?? $property)->toArray(),
+                'similarProperties' => $similarProperties->toArray(),
                 'propertyUrl' => route('catalog.show', $property->slug),
             ];
         });
