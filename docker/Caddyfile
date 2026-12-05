@@ -6,6 +6,11 @@
 }
 
 ksenia.homes {
+    log {
+        output stdout
+        format json
+    }
+    
     encode zstd gzip
 
     @scanners {

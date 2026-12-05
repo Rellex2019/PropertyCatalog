@@ -24,6 +24,11 @@ services:
   caddy:
     image: caddy:2-alpine
     container_name: property-catalog-caddy
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     depends_on:
       - app
