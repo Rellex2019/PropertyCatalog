@@ -54,6 +54,7 @@ class PropertyController extends Controller
     {
         $payload = Cache::remember(CatalogCache::HOME_KEY, CatalogCache::HOME_TTL, function () {
             $featured = Property::active()
+                ->with('images')
                 ->featured()
                 ->latest('published_at')
                 ->take(3)
@@ -63,6 +64,7 @@ class PropertyController extends Controller
                 $featured = $featured
                     ->merge(
                         Property::active()
+                            ->with('images')
                             ->whereNotIn('id', $featured->pluck('id'))
                             ->latest('published_at')
                             ->take(3 - $featured->count())
@@ -88,7 +90,7 @@ class PropertyController extends Controller
                 'popularCities' => $popularCities->toArray(),
                 'statistics' => [
                     'total' => Property::active()->count(),
-                    'for_sale' => Property::active()->where('status', 'Продаётся')->count(),
+                    'for_sale' => Property::active()->where('status', 'Продажа')->count(),
                     'featured' => Property::active()->featured()->count(),
                     'cities' => Property::active()->whereNotNull('city')->distinct()->count('city'),
                 ],
@@ -102,6 +104,7 @@ class PropertyController extends Controller
     {
         $payload = Cache::remember(CatalogCache::CATALOG_INDEX_KEY, CatalogCache::CATALOG_INDEX_TTL, function () {
             $properties = Property::active()
+                ->with('images')
                 ->latest('published_at')
                 ->take(50)
                 ->get();
@@ -129,7 +132,7 @@ class PropertyController extends Controller
         $key = CatalogCache::searchKey($params);
 
         $payload = Cache::remember($key, CatalogCache::SEARCH_TTL, function () use ($request) {
-            $query = Property::active();
+            $query = Property::active()->with('images');
 
             if ($request->filled('search')) {
                 $search = $request->string('search')->toString();
@@ -186,12 +189,13 @@ class PropertyController extends Controller
 
         $payload = Cache::remember($key, CatalogCache::SHOW_TTL, function () use ($property) {
             $similarProperties = Property::active()
+                ->with('images')
                 ->where('type', $property->type)
                 ->where('id', '!=', $property->id)
                 ->limit(3)
                 ->get();
 
-            $fresh = $property->fresh() ?? $property;
+            $fresh = $property->load('images');
 
             return [
                 'property' => $fresh->toArray(),

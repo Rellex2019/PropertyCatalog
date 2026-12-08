@@ -16,30 +16,32 @@ const formatPrice = (price) => new Intl.NumberFormat('ru-RU').format(price);
 </script>
 
 <template>
-    <div :class="wide ? 'site-card site-card-hover overflow-hidden md:flex' : 'site-card site-card-hover overflow-hidden'">
+    <div :class="wide ? 'site-card glass-card site-card-hover overflow-hidden md:flex' : 'site-card glass-card site-card-hover overflow-hidden'">
         <Link
             :href="route('catalog.show', property.slug)"
             :class="wide ? 'flex w-full flex-col md:flex-row' : 'block'"
         >
-            <div :class="wide ? 'relative h-56 w-full shrink-0 overflow-hidden md:h-auto md:min-h-[15rem] md:w-2/5 lg:w-[38%]' : 'relative h-60 overflow-hidden'">
-                <img
-                    :src="property.thumbnail || property.image"
-                    :alt="`${property.title} — ${property.type} в городе ${property.city || 'не указан'}`"
-                    class="h-full w-full object-cover transition duration-500 hover:scale-105"
-                    width="640"
-                    height="480"
-                    loading="lazy"
-                    decoding="async"
-                />
-                <span class="site-badge absolute left-4 top-4 bg-brand text-white">
+            <div :class="wide ? 'relative h-56 w-full shrink-0 overflow-hidden bg-brand-sand/50 md:h-auto md:min-h-[15rem] md:w-2/5 lg:w-[38%]' : 'relative h-60 overflow-hidden bg-brand-sand/50'">
+                <img :src="property.image || property.preview || property.thumbnail" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 h-full w-full scale-125 object-cover blur-2xl brightness-[0.92] saturate-150" loading="lazy" decoding="async" />
+                <div class="absolute inset-0 z-[1] flex items-center justify-center">
+                    <img
+                        :src="property.image || property.preview || property.thumbnail"
+                        :alt="`${property.title} - ${property.type}`"
+                        class="block h-auto w-auto max-h-full max-w-full object-cover"
+                        :style="{ objectPosition: property.image_settings?.object_position || '50% 50%', aspectRatio: (property.image_settings?.width || 4) + ' / ' + (property.image_settings?.height || 3) }"
+                        loading="lazy"
+                        decoding="async"
+                    />
+                </div>
+                <span class="site-badge absolute left-4 top-4 z-20 bg-brand text-white">
                     {{ property.type }}
                 </span>
-                <span class="site-badge site-badge--neutral absolute right-4 top-4">
+                <span class="site-badge site-badge--neutral absolute right-4 top-4 z-20">
                     {{ property.status }}
                 </span>
                 <span
                     v-if="property.is_featured && !wide"
-                    class="site-badge absolute bottom-4 left-4 bg-brand-gold text-brand"
+                    class="site-badge absolute bottom-4 left-4 z-20 bg-brand-gold text-brand"
                 >
                     ★ Избранное
                 </span>

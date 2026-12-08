@@ -172,6 +172,22 @@ html {
         @apply rounded-3xl bg-surface-card shadow-sm ring-1 ring-line/60;
     }
 
+    .glass-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.62), rgba(214, 232, 225, 0.38));
+        backdrop-filter: blur(20px) saturate(160%);
+        -webkit-backdrop-filter: blur(20px) saturate(160%);
+        border: 1px solid rgba(20, 83, 75, 0.16);
+        box-shadow: 0 10px 32px rgba(21, 89, 79, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(255,255,255,0.35);
+    }
+
+    .dark .glass-card {
+        background: linear-gradient(319deg, #293d37, rgba(0, 0, 0, 0.38));
+        backdrop-filter: blur(20px) saturate(140%);
+        -webkit-backdrop-filter: blur(20px) saturate(140%);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    }
+
     .site-glow-gold {
         background-color: rgb(var(--glow-gold) / var(--glow-gold-alpha));
     }

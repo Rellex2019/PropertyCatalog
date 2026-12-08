@@ -7,6 +7,8 @@ use App\Support\CatalogCache;
 use Illuminate\Database\Eloquent\Attributes\RouteKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
@@ -32,10 +34,6 @@ class Property extends Model
         'total_floors',
         'type',
         'status',
-        'image',
-        'images',
-        'thumbnail',
-        'preview',
         'amenities',
         'is_featured',
         'is_active',
@@ -45,7 +43,6 @@ class Property extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'area' => 'decimal:2',
-        'images' => 'array',
         'amenities' => 'array',
         'is_featured' => 'boolean',
         'is_active' => 'boolean',
@@ -65,6 +62,16 @@ class Property extends Model
         static::deleted(function (Property $property): void {
             CatalogCache::forgetProperty($property->slug);
         });
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(PropertyImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function mainImage(): HasOne
+    {
+        return $this->hasOne(PropertyImage::class)->where('is_main', true)->orderBy('sort_order');
     }
 
     public function getSlugOptions(): SlugOptions
@@ -90,7 +97,7 @@ class Property extends Model
         $address = is_array($property) ? ($property['address'] ?? '') : ($property->address ?? '');
         $status = is_array($property) ? ($property['status'] ?? '') : ($property->status ?? '');
 
-        $action = $status === 'Продано' ? 'Продана' : 'Купить';
+        $action = $status === 'Аренда' ? 'Аренда' : 'Продажа';
         $subject = self::seoSubject($type, $rooms, $area);
         $location = self::seoLocation($city, $region, $address);
 
@@ -118,12 +125,12 @@ class Property extends Model
         $areaText = $areaValue !== null ? rtrim(rtrim(number_format($areaValue, 1, '.', ''), '0'), '.').' м²' : '';
 
         return match ($type) {
-            'Квартира' => trim(self::roomsLabel($rooms).' квартиру'.($areaText !== '' ? ' '.$areaText : '')),
-            'Студия' => trim('студию'.($areaText !== '' ? ' '.$areaText : '')),
+            'Квартира' => trim(self::roomsLabel($rooms).' квартира'.($areaText !== '' ? ' '.$areaText : '')),
+            'Студия' => trim('студия'.($areaText !== '' ? ' '.$areaText : '')),
             'Апартаменты' => trim('апартаменты'.($areaText !== '' ? ' '.$areaText : '')),
             'Дом' => trim('дом'.($areaText !== '' ? ' '.$areaText : '')),
             'Таунхаус' => trim('таунхаус'.($areaText !== '' ? ' '.$areaText : '')),
-            'Коммерческая' => trim('коммерческую недвижимость'.($areaText !== '' ? ' '.$areaText : '')),
+            'Коммерческая' => trim('коммерческая недвижимость'.($areaText !== '' ? ' '.$areaText : '')),
             'Земельный участок' => trim('земельный участок'.($areaText !== '' ? ' '.$areaText : '')),
             default => trim(($type !== '' ? mb_strtolower($type) : 'объект недвижимости').($areaText !== '' ? ' '.$areaText : '')),
         };
@@ -143,11 +150,11 @@ class Property extends Model
         $mod10 = $count % 10;
         $mod100 = $count % 100;
         if ($mod10 === 1 && $mod100 !== 11) {
-            $suffix = 'комнатную';
+            $suffix = 'комнатная';
         } elseif ($mod10 >= 2 && $mod10 <= 4 && ($mod100 < 12 || $mod100 > 14)) {
-            $suffix = 'комнатные';
+            $suffix = 'комнатная';
         } else {
-            $suffix = 'комнатную';
+            $suffix = 'комнатная';
         }
 
         return $count.'-'.$suffix;
@@ -199,59 +206,59 @@ class Property extends Model
     {
         $data = parent::toArray();
 
-        $data['image'] = ImageHelper::normalize($this->image);
-        $data['images'] = array_values(array_filter(array_map(
-            fn ($image) => ImageHelper::normalize(is_string($image) ? $image : null),
-            $this->images ?? [],
-        )));
-        $data['thumbnail'] = ImageHelper::normalize($this->thumbnail) ?: ($data['image'] ?? null);
-        $data['preview'] = ImageHelper::normalize($this->preview) ?: ($data['image'] ?? null);
+        $images = $this->relationLoaded('images')
+            ? $this->images->map(fn (PropertyImage $img) => $img->toArray())->values()->all()
+            : [];
+        $main = $images[0] ?? null;
+        foreach ($images as $img) {
+            if (! empty($img['is_main'])) {
+                $main = $img;
+                break;
+            }
+        }
+
+        $data['images'] = $images;
+        $data['image'] = $main['image'] ?? null;
+        $data['thumbnail'] = $main['thumbnail'] ?? $data['image'];
+        $data['preview'] = $main['preview'] ?? $data['image'];
+        $data['image_settings'] = [
+            'width' => (int) ($main['width'] ?? 1200),
+            'height' => (int) ($main['height'] ?? 800),
+            'object_position' => (string) ($main['object_position'] ?? '50% 50%'),
+        ];
         $data['seo_title'] = $this->seo_title;
 
         return $data;
     }
 
-    // Аксессор для получения главного изображения
     public function getMainImageAttribute(): string
     {
-        return ImageHelper::normalize($this->image)
-            ?? 'https://via.placeholder.com/800x600/4F46E5/FFFFFF?text=No+Image';
+        $main = $this->relationLoaded('images') ? $this->images->firstWhere('is_main', true) ?? $this->images->first() : $this->images()->orderByDesc('is_main')->orderBy('sort_order')->first();
+        $path = $main?->image;
+        return ImageHelper::normalize($path) ?? 'https://via.placeholder.com/800x600/4F46E5/FFFFFF?text=No+Image';
     }
 
-    // Аксессор для всех изображений
     public function getAllImagesAttribute(): array
     {
-        $images = $this->images ?? [];
-
-        if ($this->image) {
-            array_unshift($images, $this->image);
-        }
-
-        return array_values(array_filter(array_map(
-            fn ($image) => ImageHelper::normalize(is_string($image) ? $image : null),
-            $images,
-        )));
+        $images = $this->relationLoaded('images') ? $this->images : $this->images()->orderBy('sort_order')->get();
+        return $images->map(fn (PropertyImage $img) => $img->toArray())->values()->all();
     }
 
-    // Scope для активных объектов
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
     }
 
-    // Scope для избранных
     public function scopeFeatured($query)
     {
         return $query->where('is_featured', true);
     }
 
-    // Scope по типу
     public function scopeOfType($query, $type)
     {
         return $query->where('type', $type);
     }
 
-    // Scope по статусу
     public function scopeOfStatus($query, $status)
     {
         return $query->where('status', $status);

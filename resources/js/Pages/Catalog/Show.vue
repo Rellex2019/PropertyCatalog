@@ -27,29 +27,60 @@ const isTransitioning = ref(false);
 const showCatalogButton = ref(false);
 
 // Все изображения
+const asUrl = (v) => {
+    if (typeof v === 'string') return v;
+    if (v && typeof v === 'object') return asUrl(v.url || v.src || v.image || v.thumbnail || v.preview || '');
+    return '';
+};
+
 const allImages = computed(() => {
-    const images = [];
-    
-    if (props.property.main_image || props.property.image) {
-        images.push(props.property.main_image || props.property.image);
+    const items = Array.isArray(props.property.images) ? [...props.property.images] : [];
+    items.sort((a, b) => {
+        const am = a?.is_main ? 1 : 0;
+        const bm = b?.is_main ? 1 : 0;
+        if (am !== bm) return bm - am;
+        return (a?.sort_order ?? 0) - (b?.sort_order ?? 0);
+    });
+
+    const seen = new Set();
+    const normalized = items
+        .map((img) => {
+            if (typeof img === 'string') {
+                const url = asUrl(img);
+                return url ? { image: url, thumbnail: url, preview: url, width: 1200, height: 800, object_position: '50% 50%' } : null;
+            }
+            const full = asUrl(img?.image) || asUrl(img?.preview) || asUrl(img?.thumbnail);
+            if (!full) return null;
+            const thumb = asUrl(img?.thumbnail) || asUrl(img?.preview) || full;
+            return {
+                image: full,
+                thumbnail: thumb,
+                preview: asUrl(img?.preview) || full,
+                width: Number(img?.width || 1200),
+                height: Number(img?.height || 800),
+                object_position: typeof img?.object_position === 'string' && img.object_position ? img.object_position : '50% 50%',
+            };
+        })
+        .filter((img) => {
+            if (!img?.image) return false;
+            if (seen.has(img.image)) return false;
+            seen.add(img.image);
+            return true;
+        });
+
+    if (normalized.length === 0) {
+        const fallback = asUrl(props.property.image) || asUrl(props.property.preview) || asUrl(props.property.thumbnail) || 'https://via.placeholder.com/800x600/15594F/F7F4EF?text=No+Image';
+        return [{ image: fallback, thumbnail: fallback, preview: fallback, width: Number(props.property.image_settings?.width || 1200), height: Number(props.property.image_settings?.height || 800), object_position: props.property.image_settings?.object_position || '50% 50%' }];
     }
-    
-    if (props.property.images && Array.isArray(props.property.images)) {
-        images.push(...props.property.images);
-    }
-    
-    if (images.length === 0) {
-        images.push('https://via.placeholder.com/800x600/15594F/F7F4EF?text=No+Image');
-    }
-    
-    return images;
+
+    return normalized;
 });
 
 const currentImage = computed(() => {
     return allImages.value[currentSlideIndex.value] || allImages.value[0];
 });
 
-const mainImage = computed(() => allImages.value[0]);
+const mainImage = computed(() => allImages.value[0]?.image || props.property.image);
 
 const seoDescription = computed(() => {
     const text = props.property.description || '';
@@ -298,24 +329,29 @@ const formattedPrice = computed(() => {
             </div>
 
             <!-- Основная карточка -->
-            <div class="site-card overflow-hidden">
+            <div class="site-card glass-card overflow-hidden">
                 <div class="grid grid-cols-1 gap-6 p-5 sm:p-8 lg:grid-cols-2">
                     <!-- Левая колонка - Галерея -->
                     <div class="relative">
-                        <div class="relative h-[400px] overflow-hidden rounded-3xl bg-brand-sand">
-                            <img 
-                                :src="currentImage" 
-                                :alt="`${property.title} — ${property.type} по адресу ${property.address}`"
-                                class="w-full h-full object-cover transition-opacity duration-300"
-                                :class="{ 'opacity-75': isTransitioning }"
-                                fetchpriority="high"
-                            />
+                        <div class="relative h-[400px] overflow-hidden rounded-3xl bg-brand-sand/50">
+                            <img :src="currentImage.image" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 h-full w-full scale-125 object-cover blur-2xl brightness-[0.92] saturate-150" />
+                            <div class="absolute inset-0 z-[1] flex items-center justify-center">
+                                <img 
+                                    :src="currentImage.image" 
+                                    :alt="`${property.title} - ${property.type}`"
+                                    class="block h-auto w-auto max-h-full max-w-full object-cover transition-opacity duration-300"
+                                    :class="{ 'opacity-75': isTransitioning }"
+                                    :style="{ objectPosition: currentImage.object_position || '50% 50%', aspectRatio: (currentImage.width || 1200) + ' / ' + (currentImage.height || 800) }"
+                                    fetchpriority="high"
+                                    decoding="async"
+                                />
+                            </div>
                             
-                            <div v-if="showNavigation" class="absolute bottom-3 sm:bottom-4 right-3 sm:right-4 bg-black/60 text-white text-[10px] sm:text-xs px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
+                            <div v-if="showNavigation" class="absolute bottom-3 sm:bottom-4 right-3 sm:right-4 z-20 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white sm:px-3 sm:py-1 sm:text-xs dark:bg-black/80 dark:text-gray-100 dark:ring-1 dark:ring-white/10">
                                 {{ currentSlideIndex + 1 }} / {{ totalImages }}
                             </div>
                             
-                            <div class="absolute top-3 sm:top-4 left-3 sm:left-4 flex flex-col gap-1 sm:gap-2">
+                            <div class="absolute top-3 sm:top-4 left-3 sm:left-4 z-20 flex flex-col gap-1 sm:gap-2">
                                 <span class="px-2 sm:px-3 py-0.5 sm:py-1 bg-brand text-white text-[10px] sm:text-xs font-semibold rounded-full">
                                     {{ property.type }}
                                 </span>
@@ -323,24 +359,23 @@ const formattedPrice = computed(() => {
                                     v-if="property.is_featured"
                                     class="px-2 sm:px-3 py-0.5 sm:py-1 bg-brand-gold text-brand text-[10px] sm:text-xs font-semibold rounded-full"
                                 >
-                                    ★ Избранное
+                                    Рекомендуем
                                 </span>
                             </div>
                             
                             <span 
-                                :class="['absolute top-3 sm:top-4 right-3 sm:right-4 px-2 sm:px-3 py-0.5 sm:py-1 text-white text-[10px] sm:text-xs font-semibold rounded-full', statusClass]"
+                                :class="['absolute top-3 sm:top-4 right-3 sm:right-4 z-20 px-2 sm:px-3 py-0.5 sm:py-1 text-white text-[10px] sm:text-xs font-semibold rounded-full', statusClass]"
                             >
                                 {{ property.status }}
                             </span>
                         </div>
 
-                        <!-- Кнопки навигации карусели -->
                         <button
                             v-if="showNavigation"
                             @click="prevSlide"
                             @mouseenter="stopAutoplay"
                             @mouseleave="startAutoplay"
-                            class="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 bg-surface-overlay/90 hover:bg-surface-elevated text-brand p-1.5 sm:p-2 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none"
+                            class="absolute left-1 sm:left-2 top-1/2 z-20 -translate-y-1/2 bg-surface-overlay/90 hover:bg-surface-elevated text-brand p-1.5 sm:p-2 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none"
                             aria-label="Предыдущее фото"
                         >
                             <svg class="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -353,7 +388,7 @@ const formattedPrice = computed(() => {
                             @click="nextSlide"
                             @mouseenter="stopAutoplay"
                             @mouseleave="startAutoplay"
-                            class="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 bg-surface-overlay/90 hover:bg-surface-elevated text-brand p-1.5 sm:p-2 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none"
+                            class="absolute right-1 sm:right-2 top-1/2 z-20 -translate-y-1/2 bg-surface-overlay/90 hover:bg-surface-elevated text-brand p-1.5 sm:p-2 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none"
                             aria-label="Следующее фото"
                         >
                             <svg class="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -395,9 +430,10 @@ const formattedPrice = computed(() => {
                                 ]"
                             >
                                 <img 
-                                    :src="image" 
+                                    :src="image.thumbnail || image.image" 
                                     :alt="`Фото ${index + 1}`"
                                     class="w-full h-full object-cover"
+                                    :style="{ objectPosition: image.object_position || '50% 50%' }"
                                     width="64"
                                     height="64"
                                     loading="lazy"
@@ -460,6 +496,34 @@ const formattedPrice = computed(() => {
                                 </span>
                             </div>
                         </div>
+
+                        <div class="mt-5 inline-flex w-fit max-w-full rounded-2xl border border-white/60 bg-white/40 p-3 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:border-white/10 dark:bg-[#1b2a27]/80 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                        <div class="flex items-center gap-3">
+                            <div class="shrink-0">
+                                <div v-if="!isQrUnlocked" @click="generateQR" class="relative cursor-pointer group">
+                                    <div class="w-20 h-20 sm:w-24 sm:h-24 bg-brand-sand rounded-xl flex items-center justify-center relative overflow-hidden border border-brand-line dark:bg-[#243532] dark:border-white/10">
+                                        <svg class="w-10 h-10 text-brand-soft dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" /></svg>
+                                        <div class="absolute inset-0 bg-brand-sand/70 backdrop-blur-sm dark:bg-black/25"></div>
+                                        <div class="absolute inset-0 flex items-center justify-center"><div class="bg-surface-overlay/90 p-1.5 rounded-full shadow-lg dark:bg-[#2b3d39]/95 dark:ring-1 dark:ring-white/10"><svg class="w-4 h-4 text-brand dark:text-gray-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg></div></div>
+                                    </div>
+                                </div>
+                                <div v-else class="w-20 h-20 sm:w-24 sm:h-24 relative">
+                                    <img v-if="qrCode" :src="qrCode" alt="QR Code" class="w-full h-full object-contain rounded-lg bg-white" :class="{ 'opacity-50': isDownloading }" />
+                                    <div v-else-if="isQrLoading" class="w-full h-full flex items-center justify-center bg-brand-sand rounded-xl dark:bg-[#243532]"><div class="animate-spin rounded-full h-7 w-7 border-b-2 border-brand dark:border-gray-200"></div></div>
+                                </div>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-brand">QR-код</p>
+                                <p class="mt-1 text-xs text-brand-muted">{{ isQrUnlocked ? 'Отсканируйте или скачайте.' : 'Нажмите, чтобы открыть.' }}</p>
+                                <div v-if="isQrUnlocked" class="mt-2 flex flex-wrap items-center gap-2">
+                                    <button @click="generateQR" class="px-2 py-1 text-xs text-brand hover:text-brand-gold-dark">Обновить</button>
+                                    <button @click="downloadQR" :disabled="isDownloading || !qrCode" class="site-btn-dark gap-1 px-3 py-1.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                        {{ isDownloading ? '...' : 'PNG' }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -469,96 +533,6 @@ const formattedPrice = computed(() => {
                     <p class="text-sm sm:text-base text-brand leading-relaxed whitespace-pre-line">
                         {{ property.description }}
                     </p>
-                </div>
-
-                <!-- QR-код -->
-                <div class="px-4 sm:px-6 py-4 sm:py-6 border-t border-brand-line">
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-3 sm:mb-4 gap-2 sm:gap-0">
-                        <h2 class="text-lg sm:text-xl font-semibold text-brand">QR-код объекта</h2>
-                        <button
-                            v-if="isQrUnlocked"
-                            @click="resetQR"
-                            class="text-xs sm:text-sm text-brand-muted hover:text-brand"
-                        >
-                            Скрыть QR-код
-                        </button>
-                    </div>
-
-                    <div class="flex flex-col items-center">
-                        <!-- Замкнутый QR (размытый) -->
-                        <div 
-                            v-if="!isQrUnlocked"
-                            @click="generateQR"
-                            class="relative cursor-pointer group"
-                        >
-                            <div class="w-36 h-36 sm:w-44 sm:h-44 lg:w-48 lg:h-48 bg-brand-sand rounded-xl flex items-center justify-center relative overflow-hidden">
-                                <div class="absolute inset-0 flex items-center justify-center">
-                                    <svg class="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 text-brand-soft" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                                    </svg>
-                                </div>
-                                <div class="absolute inset-0 bg-brand-sand/70 backdrop-blur-sm"></div>
-                                
-                                <div class="absolute inset-0 flex items-center justify-center">
-                                    <div class="bg-surface-overlay/90 p-2 sm:p-3 rounded-full shadow-lg">
-                                        <svg class="w-6 h-6 sm:w-8 sm:h-8 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                        </svg>
-                                    </div>
-                                </div>
-
-                                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                                    <span class="text-white font-medium opacity-0 group-hover:opacity-100 transition-opacity text-xs sm:text-sm text-center px-2">
-                                        Нажмите, чтобы разблокировать
-                                    </span>
-                                </div>
-                            </div>
-                            <p class="mt-1.5 sm:mt-2 text-[10px] sm:text-sm text-brand-muted text-center">
-                                Нажмите для генерации QR-кода
-                            </p>
-                        </div>
-
-                        <!-- Разблокированный QR -->
-                        <div v-else class="flex flex-col items-center">
-                            <div class="w-36 h-36 sm:w-44 sm:h-44 lg:w-48 lg:h-48 relative">
-                                <img 
-                                    v-if="qrCode" 
-                                    :src="qrCode" 
-                                    alt="QR Code"
-                                    class="w-full h-full object-contain rounded-lg"
-                                    :class="{ 'opacity-50': isDownloading }"
-                                />
-                                <div v-else-if="isQrLoading" class="w-full h-full flex items-center justify-center bg-brand-sand rounded-xl">
-                                    <div class="animate-spin rounded-full h-8 w-8 sm:h-10 sm:w-10 lg:h-12 lg:w-12 border-b-2 border-brand"></div>
-                                </div>
-                            </div>
-                            <p class="mt-1.5 sm:mt-2 text-[10px] sm:text-sm text-brand-muted text-center">
-                                QR-код для просмотра объекта
-                            </p>
-                            
-                            <!-- Кнопки управления QR -->
-                            <div class="flex flex-wrap items-center justify-center gap-2 mt-2 sm:mt-3">
-                                <button 
-                                    @click="generateQR"
-                                    class="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm text-brand hover:text-brand-gold-dark"
-                                >
-                                    Обновить
-                                </button>
-                                
-                                <!-- Кнопка скачивания -->
-                                <button 
-                                    @click="downloadQR"
-                                    :disabled="isDownloading || !qrCode"
-                                    class="site-btn-dark gap-1.5 px-3 py-1.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed sm:px-4 sm:py-2 sm:text-sm"
-                                >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                    </svg>
-                                    {{ isDownloading ? 'Скачивание...' : 'Скачать PNG' }}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
 
@@ -596,6 +570,7 @@ const formattedPrice = computed(() => {
             </div>
         </div>
     </div>
+</div>
 </template>
 
 <style scoped>

@@ -6,8 +6,10 @@ use App\Helpers\ImageHelper;
 use App\Helpers\ImageVariantHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Property;
+use App\Models\PropertyImage;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -15,18 +17,14 @@ use Inertia\Response;
 
 class PropertyController extends Controller
 {
-    private const STATUSES = ['Продается', 'Продано'];
+    private const STATUSES = ['Продажа', 'Аренда'];
 
     private const TYPES = ['Квартира', 'Студия', 'Апартаменты', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'];
 
-    /**
-     * Список объектов недвижимости
-     */
     public function index(Request $request): Response
     {
-        $query = Property::query();
+        $query = Property::query()->with(['images']);
 
-        // Поиск
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -36,25 +34,20 @@ class PropertyController extends Controller
             });
         }
 
-        // Фильтр по типу
         if ($request->filled('type') && $request->type !== 'all') {
             $query->where('type', $request->type);
         }
 
-        // Фильтр по статусу
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
         }
 
-        // Сортировка
         $sortField = $request->sort_field ?? 'created_at';
         $sortDirection = $request->sort_direction ?? 'desc';
         $query->orderBy($sortField, $sortDirection);
 
-        $properties = $query->paginate(15)
-            ->withQueryString();
+        $properties = $query->paginate(15)->withQueryString();
 
-        // Статистика
         $statistics = [
             'total' => Property::count(),
             'active' => Property::where('is_active', true)->count(),
@@ -74,9 +67,6 @@ class PropertyController extends Controller
         ]);
     }
 
-    /**
-     * Форма создания объекта
-     */
     public function create(): Response
     {
         return Inertia::render('Admin/Properties/Create', [
@@ -84,240 +74,206 @@ class PropertyController extends Controller
             'statuses' => self::STATUSES,
             'regions' => config('regions_ru'),
             'amenitiesList' => [
-                'Балкон',
-                'Лифт',
-                'Паркинг',
-                'Охрана',
-                'Детская площадка',
-                'Консьерж',
-                'Бассейн',
-                'Сауна',
-                'Wi-Fi',
-                'Кондиционер',
-                'Мебель',
-                'Техника',
-                'Гараж',
-                'Система умного дома',
-                'Терраса',
-                'Панорамные окна',
-                'Кладовая',
-                'Вид на море',
+                'Балкон', 'Лифт', 'Паркинг', 'Охрана', 'Детская площадка', 'Консьерж', 'Бассейн', 'Терраса',
+                'Wi-Fi', 'Кондиционер', 'Мебель', 'Гараж', 'Сауна', 'Умный дом', 'Камин', 'Панорамный вид',
+                'Кладовка', 'Вид на море',
             ],
         ]);
     }
 
-    /**
-     * Сохранение нового объекта
-     */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'seo_title' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'currency' => 'required|string|max:3',
-            'region' => ['required', 'string', Rule::in(config('regions_ru'))],
-            'address' => 'required|string|max:255',
-            'city' => 'required|string|max:100',
-            'area' => 'required|numeric|min:0',
-            'rooms' => [Rule::requiredIf(fn () => $request->input('type') !== 'Студия'), 'nullable', 'integer', 'min:0'],
-            'floor' => 'required|integer|min:0',
-            'total_floors' => 'required|integer|min:0',
-            'type' => ['required', 'string', Rule::in(self::TYPES)],
-            'status' => ['required', Rule::in(self::STATUSES)],
-            'image' => 'nullable|image|max:10240',
-            'images' => 'nullable|array',
-            'images.*' => 'image|max:10240',
-            'amenities' => 'nullable|array',
-            'is_featured' => 'boolean',
-            'is_active' => 'boolean',
-            'published_at' => 'nullable|date',
-        ]);
+        $validated = $this->validateProperty($request);
+        $imageSettings = $this->validatedImageSettings($request, 'image_settings');
+        $gallerySettings = $this->validatedGallerySettings($request);
 
         if (($validated['type'] ?? null) === 'Студия') {
             $validated['rooms'] = null;
         }
         $validated['seo_title'] = filled($validated['seo_title'] ?? null) ? trim((string) $validated['seo_title']) : null;
 
-        // Обработка главного изображения
-        if ($request->hasFile('image')) {
-            $validated = array_merge($validated, $this->storeMainImage($request->file('image')));
-        }
+        DB::transaction(function () use ($request, $validated, $imageSettings, $gallerySettings) {
+            $property = Property::create($validated);
 
-        // Обработка дополнительных изображений
-        if ($request->hasFile('images')) {
-            $images = [];
-            foreach ($request->file('images') as $image) {
-                $images[] = ImageHelper::getStorageUrl($image->store('properties', 'public'));
+            $sort = 0;
+            $mainFingerprint = null;
+            if ($request->hasFile('image')) {
+                $mainFile = $request->file('image');
+                $mainFingerprint = $this->fileFingerprint($mainFile);
+                $this->storePropertyImage($property, $mainFile, $imageSettings, $sort++, true);
             }
-            $validated['images'] = $images;
-        }
 
-        // Преобразование amenities в JSON
-        if (isset($validated['amenities'])) {
-            $validated['amenities'] = array_values($validated['amenities']);
-        }
+            $mainIndex = $this->requestedMainGalleryIndex($request, $gallerySettings);
+            $createdMainId = null;
+            if ($request->hasFile('images')) {
+                $seen = [];
+                foreach ($request->file('images') as $index => $file) {
+                    $fingerprint = $this->fileFingerprint($file);
+                    if (($mainFingerprint && $fingerprint === $mainFingerprint) || isset($seen[$fingerprint])) {
+                        continue;
+                    }
+                    $seen[$fingerprint] = true;
+                    $settings = $gallerySettings[$index] ?? [];
+                    $isMain = ($mainIndex !== null && $mainIndex === (int) $index);
+                    $requestedSort = $settings['sort_order'] ?? null;
+                    $sortOrder = is_numeric($requestedSort) ? (int) $requestedSort : $sort++;
+                    $created = $this->storePropertyImage($property, $file, $settings, $sortOrder, $isMain);
+                    if ($isMain) $createdMainId = $created->id;
+                }
+            }
 
-        // Установка даты публикации
-        if (empty($validated['published_at'])) {
-            $validated['published_at'] = now();
-        }
+            if ($createdMainId) {
+                $property->images()->where('id', '!=', $createdMainId)->update(['is_main' => false]);
+            }
 
-        Property::create($validated);
+            $this->ensureMainImage($property);
+            $this->normalizeSort($property);
+        });
 
-        return redirect()->route('admin.properties.index')
-            ->with('success', 'Объект успешно создан!');
+        return redirect()->route('admin.properties.index')->with('success', 'Объект успешно создан');
     }
 
-    /**
-     * Редактирование объекта
-     */
     public function edit(Property $property): Response
     {
+        $property->load('images');
+
         return Inertia::render('Admin/Properties/Edit', [
             'property' => $property,
             'types' => self::TYPES,
             'statuses' => self::STATUSES,
             'regions' => config('regions_ru'),
             'amenitiesList' => [
-                'Балкон',
-                'Лифт',
-                'Паркинг',
-                'Охрана',
-                'Детская площадка',
-                'Консьерж',
-                'Бассейн',
-                'Сауна',
-                'Wi-Fi',
-                'Кондиционер',
-                'Мебель',
-                'Техника',
-                'Гараж',
-                'Система умного дома',
-                'Терраса',
-                'Панорамные окна',
-                'Кладовая',
-                'Вид на море',
+                'Балкон', 'Лифт', 'Паркинг', 'Охрана', 'Детская площадка', 'Консьерж', 'Бассейн', 'Терраса',
+                'Wi-Fi', 'Кондиционер', 'Мебель', 'Гараж', 'Сауна', 'Умный дом', 'Камин', 'Панорамный вид',
+                'Кладовка', 'Вид на море',
             ],
         ]);
     }
 
-    /**
-     * Обновление объекта
-     */
     public function update(Request $request, Property $property)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'seo_title' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'currency' => 'required|string|max:3',
-            'region' => ['required', 'string', Rule::in(config('regions_ru'))],
-            'address' => 'required|string|max:255',
-            'city' => 'required|string|max:100',
-            'area' => 'required|numeric|min:0',
-            'rooms' => [Rule::requiredIf(fn () => $request->input('type') !== 'Студия'), 'nullable', 'integer', 'min:0'],
-            'floor' => 'required|integer|min:0',
-            'total_floors' => 'required|integer|min:0',
-            'type' => ['required', 'string', Rule::in(self::TYPES)],
-            'status' => ['required', Rule::in(self::STATUSES)],
-            'image' => 'nullable|image|max:10240',
-            'images' => 'nullable|array',
-            'images.*' => 'image|max:10240',
-            'amenities' => 'nullable|array',
-            'is_featured' => 'boolean',
-            'is_active' => 'boolean',
-            'published_at' => 'nullable|date',
-        ]);
+        $validated = $this->validateProperty($request);
+        $imageSettings = $this->validatedImageSettings($request, 'image_settings');
+        $gallerySettings = $this->validatedGallerySettings($request);
+        $existingSettings = $this->validatedExistingImageSettings($request);
 
         if (($validated['type'] ?? null) === 'Студия') {
             $validated['rooms'] = null;
         }
         $validated['seo_title'] = filled($validated['seo_title'] ?? null) ? trim((string) $validated['seo_title']) : null;
 
-        // Обработка главного изображения
-        if ($request->hasFile('image')) {
-            if ($property->image) {
-                $oldPath = ImageHelper::storagePath($property->image);
+        DB::transaction(function () use ($request, $property, $validated, $imageSettings, $gallerySettings, $existingSettings) {
+            $property->update($validated);
+            $property->load('images');
 
-                if ($oldPath) {
-                    Storage::disk('public')->delete($oldPath);
+            // Update settings for existing images (order may include new images later)
+            $maxExistingSort = 0;
+            $selectedExistingMainId = null;
+            foreach ($property->images as $img) {
+                $settings = $existingSettings[$img->id] ?? null;
+                if (! $settings) {
+                    $maxExistingSort = max($maxExistingSort, (int) $img->sort_order);
+                    continue;
                 }
-
-                ImageVariantHelper::delete($property->thumbnail, $property->preview);
+                $maxExistingSort = max($maxExistingSort, (int) $settings['sort_order']);
+                $isMain = filter_var($settings['is_main'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                if ($isMain) {
+                    $selectedExistingMainId = $img->id;
+                }
+                $img->update([
+                    'width' => $settings['width'],
+                    'height' => $settings['height'],
+                    'object_position' => $settings['object_position'],
+                    'frame_x' => $settings['frame_x'] ?? null,
+                    'frame_y' => $settings['frame_y'] ?? null,
+                    'frame_w' => $settings['frame_w'] ?? null,
+                    'frame_h' => $settings['frame_h'] ?? null,
+                    'sort_order' => $settings['sort_order'],
+                    'is_main' => $isMain,
+                ]);
+            }
+            if ($selectedExistingMainId) {
+                $property->images()->where('id', '!=', $selectedExistingMainId)->update(['is_main' => false]);
             }
 
-            $validated = array_merge($validated, $this->storeMainImage($request->file('image')));
-        }
+            // Delete selected existing images
+            $deleteIds = collect($request->input('delete_image_ids', []))
+                ->filter(fn ($id) => is_numeric($id))
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all();
 
-        // Обработка дополнительных изображений
-        if ($request->hasFile('images')) {
-            // Удаляем старые изображения
-            if ($property->images) {
-                foreach ($property->images as $oldImage) {
-                    $oldPath = ImageHelper::storagePath($oldImage);
+            if (! empty($deleteIds)) {
+                $toDelete = $property->images()->whereIn('id', $deleteIds)->get();
+                foreach ($toDelete as $img) {
+                    ImageVariantHelper::deleteAll($img->image, $img->thumbnail, $img->preview);
+                    $img->delete();
+                }
+            }
 
-                    if ($oldPath) {
-                        Storage::disk('public')->delete($oldPath);
+            $property->load('images');
+            $sortBase = max(((int) $property->images()->max('sort_order')) + 1, $maxExistingSort + 1);
+
+            $mainFingerprint = null;
+            // backward compat: explicit main image replacement
+            if ($request->hasFile('image')) {
+                $mainFile = $request->file('image');
+                $mainFingerprint = $this->fileFingerprint($mainFile);
+                $currentMain = $property->images()->where('is_main', true)->first() ?? $property->images()->orderBy('sort_order')->first();
+                if ($currentMain) {
+                    ImageVariantHelper::deleteAll($currentMain->image, $currentMain->thumbnail, $currentMain->preview);
+                    $currentMain->delete();
+                }
+                $this->storePropertyImage($property, $mainFile, $imageSettings, 0, true);
+                $selectedExistingMainId = null;
+            }
+
+            $requestedMainNewIndex = $this->requestedMainGalleryIndex($request, $gallerySettings);
+            $createdMainId = null;
+            if ($request->hasFile('images')) {
+                $seen = [];
+                $nextAppendSort = $sortBase;
+                foreach ($request->file('images') as $index => $file) {
+                    $fingerprint = $this->fileFingerprint($file);
+                    if (($mainFingerprint && $fingerprint === $mainFingerprint) || isset($seen[$fingerprint])) {
+                        continue;
+                    }
+                    $seen[$fingerprint] = true;
+                    $isMain = ($requestedMainNewIndex !== null && $requestedMainNewIndex === (int) $index);
+                    $settings = $gallerySettings[$index] ?? [];
+                    $requestedSort = $settings['sort_order'] ?? null;
+                    $sortOrder = is_numeric($requestedSort) ? (int) $requestedSort : $nextAppendSort++;
+                    $created = $this->storePropertyImage($property, $file, $settings, $sortOrder, $isMain);
+                    if ($isMain) {
+                        $createdMainId = $created->id;
                     }
                 }
             }
 
-            $images = [];
-            foreach ($request->file('images') as $image) {
-                $images[] = ImageHelper::getStorageUrl($image->store('properties', 'public'));
+            // If a newly added/existing image was selected as main, clear previous main flags.
+            if ($createdMainId) {
+                $property->images()->where('id', '!=', $createdMainId)->update(['is_main' => false]);
+            } elseif ($selectedExistingMainId) {
+                $property->images()->where('id', '!=', $selectedExistingMainId)->update(['is_main' => false]);
             }
-            $validated['images'] = $images;
-        }
+            $this->ensureMainImage($property);
+            $this->normalizeSort($property);
+        });
 
-        // Преобразование amenities в JSON
-        if (isset($validated['amenities'])) {
-            $validated['amenities'] = array_values($validated['amenities']);
-        }
-
-        $property->update($validated);
-
-        return redirect()->route('admin.properties.index')
-            ->with('success', 'Объект успешно обновлен!');
+        return redirect()->route('admin.properties.index')->with('success', 'Объект успешно обновлён!');
     }
 
-    /**
-     * Удаление объекта
-     */
     public function destroy(Property $property)
     {
-        // Удаляем изображения
-        if ($property->image) {
-            $path = ImageHelper::storagePath($property->image);
-
-            if ($path) {
-                Storage::disk('public')->delete($path);
-            }
-
-            ImageVariantHelper::delete($property->thumbnail, $property->preview);
+        $property->load('images');
+        foreach ($property->images as $img) {
+            ImageVariantHelper::deleteAll($img->image, $img->thumbnail, $img->preview);
         }
-
-        if ($property->images) {
-            foreach ($property->images as $image) {
-                $path = ImageHelper::storagePath($image);
-
-                if ($path) {
-                    Storage::disk('public')->delete($path);
-                }
-            }
-        }
-
         $property->delete();
 
-        return redirect()->route('admin.properties.index')
-            ->with('success', 'Объект успешно удален!');
+        return redirect()->route('admin.properties.index')->with('success', 'Объект успешно удалён!');
     }
 
-    /**
-     * Публикация/Снятие с публикации
-     */
     public function toggleActive(Property $property)
     {
         $property->update([
@@ -330,33 +286,238 @@ class PropertyController extends Controller
         return back()->with('success', "Объект успешно {$status}!");
     }
 
-    /**
-     * Переключение избранного
-     */
     public function toggleFeatured(Property $property)
     {
         $property->update([
             'is_featured' => ! $property->is_featured,
         ]);
 
-        $status = $property->is_featured ? 'добавлен в избранное' : 'удален из избранного';
+        $status = $property->is_featured ? 'добавлен в избранное' : 'удалён из избранного';
 
         return back()->with('success', "Объект успешно {$status}!");
     }
 
-    private function storeMainImage(UploadedFile $image): array
+    private function fileFingerprint(UploadedFile $file): string
     {
-        $path = $image->store('properties', 'public');
-        $variants = ImageVariantHelper::generate($path);
+        $path = $file->getRealPath();
+        if (is_string($path) && $path !== '' && is_file($path)) {
+            $hash = @sha1_file($path);
+            if (is_string($hash) && $hash !== '') {
+                return $hash;
+            }
+        }
+
+        return implode('|', [
+            (string) $file->getClientOriginalName(),
+            (string) $file->getSize(),
+            (string) $file->getClientOriginalExtension(),
+        ]);
+    }
+
+    private function validateProperty(Request $request): array
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'seo_title' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'price' => 'required|numeric|min:0',
+            'currency' => 'required|string|max:3',
+            'region' => ['required', 'string', Rule::in(config('regions_ru'))],
+            'address' => 'required|string|max:255',
+            'city' => 'required|string|max:100',
+            'area' => 'required|numeric|min:0',
+            'rooms' => [Rule::requiredIf(fn () => $request->input('type') !== 'Студия'), 'nullable', 'integer', 'min:0'],
+            'floor' => 'required|integer|min:0',
+            'total_floors' => 'required|integer|min:0',
+            'type' => ['required', 'string', Rule::in(self::TYPES)],
+            'status' => ['required', Rule::in(self::STATUSES)],
+            'image' => 'nullable|image|max:10240',
+            'image_settings.width' => 'nullable|integer|min:200|max:3000',
+            'image_settings.height' => 'nullable|integer|min:200|max:3000',
+            'image_settings.object_position' => 'nullable|string|max:50',
+            'images' => 'nullable|array',
+            'images.*' => 'image|max:10240',
+            'images_settings' => 'nullable|array',
+            'images_settings.*.width' => 'nullable|integer|min:200|max:3000',
+            'images_settings.*.height' => 'nullable|integer|min:200|max:3000',
+            'images_settings.*.object_position' => 'nullable|string|max:50',
+            'images_settings.*.is_main' => 'nullable|boolean',
+            'existing_images' => 'nullable|array',
+            'existing_images.*.id' => 'required|integer',
+            'existing_images.*.width' => 'nullable|integer|min:200|max:3000',
+            'existing_images.*.height' => 'nullable|integer|min:200|max:3000',
+            'existing_images.*.object_position' => 'nullable|string|max:50',
+            'existing_images.*.sort_order' => 'nullable|integer|min:0|max:9999',
+            'existing_images.*.is_main' => 'nullable|boolean',
+            'existing_images.*.frame_x' => 'nullable|numeric|min:0|max:100',
+            'existing_images.*.frame_y' => 'nullable|numeric|min:0|max:100',
+            'existing_images.*.frame_w' => 'nullable|numeric|min:0|max:100',
+            'existing_images.*.frame_h' => 'nullable|numeric|min:0|max:100',
+            'delete_image_ids' => 'nullable|array',
+            'delete_image_ids.*' => 'integer',
+            'amenities' => 'nullable|array',
+            'is_featured' => 'boolean',
+            'is_active' => 'boolean',
+            'published_at' => 'nullable|date',
+        ]);
+
+        unset(
+            $validated['image'],
+            $validated['images'],
+            $validated['image_settings'],
+            $validated['images_settings'],
+            $validated['existing_images'],
+            $validated['delete_image_ids'],
+        );
+
+        if (isset($validated['amenities'])) {
+            $validated['amenities'] = array_values($validated['amenities']);
+        }
+        if (empty($validated['published_at'])) {
+            $validated['published_at'] = now();
+        }
+
+        return $validated;
+    }
+
+    private function validatedImageSettings(Request $request, string $key): array
+    {
+        return $this->normalizeImageSettings((array) $request->input($key, []));
+    }
+
+    private function validatedGallerySettings(Request $request): array
+    {
+        $settings = $request->input('images_settings', []);
+        if (! is_array($settings)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($settings as $index => $item) {
+            $itemArr = is_array($item) ? $item : [];
+            $row = $this->normalizeImageSettings($itemArr);
+            $row['sort_order'] = isset($itemArr['sort_order']) && is_numeric($itemArr['sort_order']) ? (int) $itemArr['sort_order'] : null;
+            $normalized[$index] = $row;
+        }
+
+        return $normalized;
+    }
+
+    private function requestedMainGalleryIndex(Request $request, array $gallerySettings): ?int
+    {
+        foreach ($gallerySettings as $index => $item) {
+            if (! empty($item['is_main'])) {
+                return (int) $index;
+            }
+        }
+
+        $raw = $request->input('main_new_image_index');
+        if (is_numeric($raw) && $request->hasFile('images')) {
+            return (int) $raw;
+        }
+
+        return null;
+    }
+
+    private function validatedExistingImageSettings(Request $request): array
+    {
+        $items = $request->input('existing_images', []);
+        if (! is_array($items)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($items as $item) {
+            if (! is_array($item) || ! isset($item['id']) || ! is_numeric($item['id'])) {
+                continue;
+            }
+            $id = (int) $item['id'];
+            $base = $this->normalizeImageSettings($item);
+            $base['sort_order'] = max(0, min(9999, (int) ($item['sort_order'] ?? 0)));
+            $base['is_main'] = filter_var($item['is_main'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $result[$id] = $base;
+        }
+
+        return $result;
+    }
+
+    private function normalizeImageSettings(array $settings): array
+    {
+        $width = (int) ($settings['width'] ?? 1200);
+        $height = (int) ($settings['height'] ?? 800);
+        $position = trim((string) ($settings['object_position'] ?? '50% 50%'));
+
+        $width = max(200, min(3000, $width));
+        $height = max(200, min(3000, $height));
+
+        if ($position === '' || ! preg_match('/^[\d.%\s\-a-zA-Z]+$/', $position)) {
+            $position = '50% 50%';
+        }
+
+        $frame = [];
+        foreach (['frame_x', 'frame_y', 'frame_w', 'frame_h'] as $k) {
+            $v = $settings[$k] ?? null;
+            $frame[$k] = (is_numeric($v) && $v >= 0 && $v <= 100) ? round((float) $v, 4) : null;
+        }
 
         return [
-            'image' => ImageHelper::getStorageUrl($path),
-            'thumbnail' => $variants['thumbnail']
-                ? ImageHelper::getStorageUrl($variants['thumbnail'])
-                : null,
-            'preview' => $variants['preview']
-                ? ImageHelper::getStorageUrl($variants['preview'])
-                : null,
+            'width' => $width,
+            'height' => $height,
+            'object_position' => $position,
+            'is_main' => filter_var($settings['is_main'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'frame_x' => $frame['frame_x'],
+            'frame_y' => $frame['frame_y'],
+            'frame_w' => $frame['frame_w'],
+            'frame_h' => $frame['frame_h'],
         ];
+    }
+
+    private function storePropertyImage(Property $property, UploadedFile $file, array $settings, int $sortOrder, bool $isMain): PropertyImage
+    {
+        $path = $file->store('properties', 'public');
+        $processed = ImageVariantHelper::processStoredImage($path);
+        $normalized = $this->normalizeImageSettings($settings);
+
+        return $property->images()->create([
+            'image' => ImageHelper::getStorageUrl((string) ($processed['image'] ?? $path)),
+            'thumbnail' => ! empty($processed['thumbnail']) ? ImageHelper::getStorageUrl((string) $processed['thumbnail']) : null,
+            'preview' => ! empty($processed['preview']) ? ImageHelper::getStorageUrl((string) $processed['preview']) : null,
+            'sort_order' => $sortOrder,
+            'width' => $normalized['width'],
+            'height' => $normalized['height'],
+            'object_position' => $normalized['object_position'],
+            'frame_x' => $normalized['frame_x'],
+            'frame_y' => $normalized['frame_y'],
+            'frame_w' => $normalized['frame_w'],
+            'frame_h' => $normalized['frame_h'],
+            'is_main' => $isMain,
+        ]);
+    }
+
+    private function ensureMainImage(Property $property): void
+    {
+        $images = $property->images()->orderBy('sort_order')->orderBy('id')->get();
+        if ($images->isEmpty()) {
+            return;
+        }
+
+        $mains = $images->where('is_main', true);
+        if ($mains->count() === 1) {
+            return;
+        }
+
+        $property->images()->update(['is_main' => false]);
+        $first = $images->first();
+        $first->update(['is_main' => true]);
+    }
+
+    private function normalizeSort(Property $property): void
+    {
+        $images = $property->images()->orderBy('sort_order')->orderBy('id')->get();
+        foreach ($images as $index => $img) {
+            if ((int) $img->sort_order !== $index) {
+                $img->update(['sort_order' => $index]);
+            }
+        }
     }
 }
