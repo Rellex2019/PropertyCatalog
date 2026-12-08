@@ -47,11 +47,12 @@ const allImages = computed(() => {
         .map((img) => {
             if (typeof img === 'string') {
                 const url = asUrl(img);
-                return url ? { image: url, thumbnail: url, preview: url, width: 1200, height: 800, object_position: '50% 50%' } : null;
+                return url ? { image: url, thumbnail: url, preview: url, width: 1200, height: 800, object_position: '50% 50%', frame_x: null, frame_y: null, frame_w: null, frame_h: null } : null;
             }
             const full = asUrl(img?.image) || asUrl(img?.preview) || asUrl(img?.thumbnail);
             if (!full) return null;
             const thumb = asUrl(img?.thumbnail) || asUrl(img?.preview) || full;
+            const toNum = (v) => (v === null || v === undefined || v === '') ? null : (Number.isFinite(Number(v)) ? Number(v) : null);
             return {
                 image: full,
                 thumbnail: thumb,
@@ -59,6 +60,10 @@ const allImages = computed(() => {
                 width: Number(img?.width || 1200),
                 height: Number(img?.height || 800),
                 object_position: typeof img?.object_position === 'string' && img.object_position ? img.object_position : '50% 50%',
+                frame_x: toNum(img?.frame_x),
+                frame_y: toNum(img?.frame_y),
+                frame_w: toNum(img?.frame_w),
+                frame_h: toNum(img?.frame_h),
             };
         })
         .filter((img) => {
@@ -70,7 +75,9 @@ const allImages = computed(() => {
 
     if (normalized.length === 0) {
         const fallback = asUrl(props.property.image) || asUrl(props.property.preview) || asUrl(props.property.thumbnail) || 'https://via.placeholder.com/800x600/15594F/F7F4EF?text=No+Image';
-        return [{ image: fallback, thumbnail: fallback, preview: fallback, width: Number(props.property.image_settings?.width || 1200), height: Number(props.property.image_settings?.height || 800), object_position: props.property.image_settings?.object_position || '50% 50%' }];
+        const s = props.property.image_settings || {};
+        const toNum = (v) => (v === null || v === undefined || v === '') ? null : (Number.isFinite(Number(v)) ? Number(v) : null);
+        return [{ image: fallback, thumbnail: fallback, preview: fallback, width: Number(s.width || 1200), height: Number(s.height || 800), object_position: s.object_position || '50% 50%', frame_x: toNum(s.frame_x), frame_y: toNum(s.frame_y), frame_w: toNum(s.frame_w), frame_h: toNum(s.frame_h) }];
     }
 
     return normalized;
@@ -149,6 +156,43 @@ const prevSlide = () => {
     }, 300);
 };
 
+const hasFrame = (img) => [img?.frame_x, img?.frame_y, img?.frame_w, img?.frame_h].every(v => typeof v === 'number' && !Number.isNaN(v) && v > 0);
+const showFrameStyle = (img) => {
+    const frame = hasFrame(img)
+        ? { w: Number(img.frame_w), h: Number(img.frame_h) }
+        : { w: Number(img?.width || 1200), h: Number(img?.height || 800) };
+    const ar = (Number(frame.w) > 0 && Number(frame.h) > 0) ? (Number(frame.w) / Number(frame.h)) : (3 / 2);
+    return {
+        width: 'min(100cqw, calc(100cqh * ' + ar + '))',
+        height: 'min(100cqh, calc(100cqw / ' + ar + '))',
+        display: 'block',
+        flex: '0 0 auto',
+        position: 'relative',
+        overflow: 'hidden',
+    };
+};
+const showImageStyle = (img) => {
+    if (hasFrame(img)) {
+        return {
+            position: 'absolute',
+            left: (-img.frame_x / img.frame_w * 100) + '%',
+            top: (-img.frame_y / img.frame_h * 100) + '%',
+            width: (10000 / img.frame_w) + '%',
+            height: (10000 / img.frame_h) + '%',
+            maxWidth: 'none',
+            maxHeight: 'none',
+            display: 'block',
+        };
+    }
+    return {
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        objectFit: 'contain',
+        objectPosition: img?.object_position || '50% 50%',
+    };
+};
+
 const goToSlide = (index) => {
     if (isTransitioning.value || index === currentSlideIndex.value) return;
     
@@ -161,25 +205,10 @@ const goToSlide = (index) => {
 };
 
 // Автопрокрутка
+// autoplay disabled
 let autoplayInterval = null;
-
-const startAutoplay = () => {
-    if (autoplayInterval) {
-        clearInterval(autoplayInterval);
-    }
-    if (totalImages.value > 1) {
-        autoplayInterval = setInterval(() => {
-            nextSlide();
-        }, 5000);
-    }
-};
-
-const stopAutoplay = () => {
-    if (autoplayInterval) {
-        clearInterval(autoplayInterval);
-        autoplayInterval = null;
-    }
-};
+const startAutoplay = () => {};
+const stopAutoplay = () => {};
 
 // Обработка скролла для плавающей кнопки
 const handleScroll = () => {
@@ -334,17 +363,19 @@ const formattedPrice = computed(() => {
                     <!-- Левая колонка - Галерея -->
                     <div class="relative">
                         <div class="relative h-[400px] overflow-hidden rounded-3xl bg-brand-sand/50">
-                            <img :src="currentImage.image" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 h-full w-full scale-125 object-cover blur-2xl brightness-[0.92] saturate-150" />
-                            <div class="absolute inset-0 z-[1] flex items-center justify-center">
-                                <img 
-                                    :src="currentImage.image" 
-                                    :alt="`${property.title} - ${property.type}`"
-                                    class="block h-auto w-auto max-h-full max-w-full object-cover transition-opacity duration-300"
-                                    :class="{ 'opacity-75': isTransitioning }"
-                                    :style="{ objectPosition: currentImage.object_position || '50% 50%', aspectRatio: (currentImage.width || 1200) + ' / ' + (currentImage.height || 800) }"
-                                    fetchpriority="high"
-                                    decoding="async"
-                                />
+                            <img :src="currentImage.preview || currentImage.image" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 h-full w-full scale-125 object-cover blur-2xl brightness-[0.92] saturate-150" />
+                            <div class="absolute inset-0 z-[1] flex items-center justify-center" style="container-type:size">
+                                <div class="relative overflow-hidden" :style="showFrameStyle(currentImage)">
+                                    <img 
+                                        :src="currentImage.preview || currentImage.image" 
+                                        :alt="`${property.title} - ${property.type}`"
+                                        class="transition-opacity duration-300"
+                                        :class="{ 'opacity-75': isTransitioning }"
+                                        :style="showImageStyle(currentImage)"
+                                        fetchpriority="high"
+                                        decoding="async"
+                                    />
+                                </div>
                             </div>
                             
                             <div v-if="showNavigation" class="absolute bottom-3 sm:bottom-4 right-3 sm:right-4 z-20 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white sm:px-3 sm:py-1 sm:text-xs dark:bg-black/80 dark:text-gray-100 dark:ring-1 dark:ring-white/10">

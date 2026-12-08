@@ -57,9 +57,10 @@ const errorFor = (field) => {
 const normalizeAmenities = (input) => (!input || !input.trim()) ? [] : input.split(',').map((item) => item.trim()).filter(Boolean);
 const checkFormating = (event) => {
     const value = event.target.value;
-    const regex = /^[ws-а-яА-ЯёЁ0-9.,()]+s*(,s*[ws-а-яА-ЯёЁ0-9.,()]+s*)*$/u;
-    if (regex.test(value)) { localErrors.value = {}; form.amenities = normalizeAmenities(value); }
-    else { localErrors.value = { amenities: 'Неверный формат: разделяйте запятой.' }; form.amenities = []; }
+    amenitiesInput.value = value;
+    const regex = /^[\p{L}\p{N}\s.,()\-\/]+(?:\s*,\s*[\p{L}\p{N}\s.,()\-\/]+)*\s*,?\s*$/u;
+    if (value === '' || regex.test(value)) { localErrors.value = {}; form.amenities = normalizeAmenities(value); }
+    else { localErrors.value = { amenities: 'Неверный формат: разделяйте удобства запятой.' }; form.amenities = []; }
 };
 
 const markMain = (index) => {
@@ -168,7 +169,7 @@ const submit = () => {
                     </div>
 
                     <div class="col-span-2">
-                        <label class="block text-sm font-medium text-brand-ink">SEO-заголовок <span class="ml-1 text-xs font-normal text-red-500">(обязательно)</span></label>
+                        <label class="block text-sm font-medium text-brand-ink">SEO-заголовок <span class="ml-1 text-xs font-normal text-brand-muted">(необязательно, генерируется автоматически)</span></label>
                         <input id="seo_title" v-model="form.seo_title" type="text" maxlength="255" class="site-input mt-1" placeholder="Например: Купить 2-комн. квартиру 54 м² в Калининграде" />
                         <p class="mt-1 text-xs text-brand-muted">Отображается в title вкладки браузера и в поисковой выдаче.</p>
                         <InputError class="mt-2" :message="errorFor('seo_title')" />

@@ -1,7 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 
-defineProps({
+const props = defineProps({
     property: {
         type: Object,
         required: true,
@@ -13,6 +13,54 @@ defineProps({
 });
 
 const formatPrice = (price) => new Intl.NumberFormat('ru-RU').format(price);
+
+const imgSrc = (p) => p?.preview || p?.thumbnail || p?.image || '';
+const hasFrame = (p) => [p?.image_settings?.frame_x, p?.image_settings?.frame_y, p?.image_settings?.frame_w, p?.image_settings?.frame_h].every(v => typeof v === 'number' && !Number.isNaN(v) && v > 0);
+const frameAspect = (p) => {
+    if (hasFrame(p)) return `${p.image_settings.frame_w} / ${p.image_settings.frame_h}`;
+    const w = Number(p?.image_settings?.width || 4);
+    const h = Number(p?.image_settings?.height || 3);
+    return `${w} / ${h}`;
+};
+const frameImgStyle = (p) => {
+    const s = p?.image_settings || {};
+    if (hasFrame(p)) {
+        return {
+            position: 'absolute',
+            left: (-s.frame_x / s.frame_w * 100) + '%',
+            top: (-s.frame_y / s.frame_h * 100) + '%',
+            width: (10000 / s.frame_w) + '%',
+            height: (10000 / s.frame_h) + '%',
+            maxWidth: 'none',
+            maxHeight: 'none',
+            display: 'block',
+        };
+    }
+    return {
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        objectFit: 'contain',
+        objectPosition: s.object_position || '50% 50%',
+    };
+};
+const frameDims = (p) => {
+    const s = p?.image_settings || {};
+    if (hasFrame(p)) return { w: Number(s.frame_w), h: Number(s.frame_h) };
+    return { w: Number(s.width || 4), h: Number(s.height || 3) };
+};
+const frameWrapStyle = (p) => {
+    const { w, h } = frameDims(p);
+    const ar = (Number(w) > 0 && Number(h) > 0) ? (Number(w) / Number(h)) : (4 / 3);
+    return {
+        width: 'min(100cqw, calc(100cqh * ' + ar + '))',
+        height: 'min(100cqh, calc(100cqw / ' + ar + '))',
+        display: 'block',
+        flex: '0 0 auto',
+        position: 'relative',
+        overflow: 'hidden',
+    };
+};
 </script>
 
 <template>
@@ -22,16 +70,17 @@ const formatPrice = (price) => new Intl.NumberFormat('ru-RU').format(price);
             :class="wide ? 'flex w-full flex-col md:flex-row' : 'block'"
         >
             <div :class="wide ? 'relative h-56 w-full shrink-0 overflow-hidden bg-brand-sand/50 md:h-auto md:min-h-[15rem] md:w-2/5 lg:w-[38%]' : 'relative h-60 overflow-hidden bg-brand-sand/50'">
-                <img :src="property.image || property.preview || property.thumbnail" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 h-full w-full scale-125 object-cover blur-2xl brightness-[0.92] saturate-150" loading="lazy" decoding="async" />
-                <div class="absolute inset-0 z-[1] flex items-center justify-center">
-                    <img
-                        :src="property.image || property.preview || property.thumbnail"
-                        :alt="`${property.title} - ${property.type}`"
-                        class="block h-auto w-auto max-h-full max-w-full object-cover"
-                        :style="{ objectPosition: property.image_settings?.object_position || '50% 50%', aspectRatio: (property.image_settings?.width || 4) + ' / ' + (property.image_settings?.height || 3) }"
-                        loading="lazy"
-                        decoding="async"
-                    />
+                <img :src="imgSrc(property)" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 h-full w-full scale-125 object-cover blur-2xl brightness-[0.92] saturate-150" loading="lazy" decoding="async" />
+                <div class="absolute inset-0 z-[1] flex items-center justify-center p-0" style="container-type:size">
+                    <div class="relative overflow-hidden" :style="frameWrapStyle(property)">
+                        <img
+                            :src="imgSrc(property)"
+                            :alt="`${property.title} - ${property.type}`"
+                            :style="frameImgStyle(property)"
+                            loading="lazy"
+                            decoding="async"
+                        />
+                    </div>
                 </div>
                 <span class="site-badge absolute left-4 top-4 z-20 bg-brand text-white">
                     {{ property.type }}

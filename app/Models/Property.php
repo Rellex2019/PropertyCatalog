@@ -225,6 +225,10 @@ class Property extends Model
             'width' => (int) ($main['width'] ?? 1200),
             'height' => (int) ($main['height'] ?? 800),
             'object_position' => (string) ($main['object_position'] ?? '50% 50%'),
+            'frame_x' => isset($main['frame_x']) ? (float) $main['frame_x'] : null,
+            'frame_y' => isset($main['frame_y']) ? (float) $main['frame_y'] : null,
+            'frame_w' => isset($main['frame_w']) ? (float) $main['frame_w'] : null,
+            'frame_h' => isset($main['frame_h']) ? (float) $main['frame_h'] : null,
         ];
         $data['seo_title'] = $this->seo_title;
 

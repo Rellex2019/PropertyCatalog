@@ -75,9 +75,9 @@ const errorFor = (field) => { const value = allErrors.value[field]; return Array
 const normalizeAmenities = (input) => (!input || !input.trim()) ? [] : input.split(',').map((item) => item.trim()).filter(Boolean);
 const checkFormating = (event) => {
     const value = event.target.value; amenitiesInput.value = value;
-    const regex = /^[ws-а-яА-ЯёЁ0-9.,()]+s*(,s*[ws-а-яА-ЯёЁ0-9.,()]+s*)*$/u;
-    if (regex.test(value) || value === '') { localErrors.value = {}; form.amenities = normalizeAmenities(value); }
-    else { localErrors.value = { amenities: 'Неверный формат: разделяйте запятой.' }; form.amenities = []; }
+    const regex = /^[\p{L}\p{N}\s.,()\-\/]+(?:\s*,\s*[\p{L}\p{N}\s.,()\-\/]+)*\s*,?\s*$/u;
+    if (value === '' || regex.test(value)) { localErrors.value = {}; form.amenities = normalizeAmenities(value); }
+    else { localErrors.value = { amenities: 'Неверный формат: разделяйте удобства запятой.' }; form.amenities = []; }
 };
 
 const markMainExisting = (id) => {
@@ -221,7 +221,7 @@ const submit = () => {
             <form @submit.prevent="submit" enctype="multipart/form-data">
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">Название *</label><input id="title" v-model="form.title" type="text" required class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('title')" /></div>
-                    <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">SEO-заголовок <span class="ml-1 text-xs font-normal text-red-500">(обязательно)</span></label><input id="seo_title" v-model="form.seo_title" type="text" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('seo_title')" /></div>
+                    <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">SEO-заголовок <span class="ml-1 text-xs font-normal text-brand-muted">(необязательно, генерируется автоматически)</span></label><input id="seo_title" v-model="form.seo_title" type="text" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('seo_title')" /></div>
                     <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">Описание</label><textarea id="description" v-model="form.description" rows="4" class="site-input mt-1"></textarea><InputError class="mt-2" :message="errorFor('description')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Цена *</label><input id="price" v-model="form.price" type="number" required min="0" step="0.01" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('price')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Валюта</label><select id="currency" v-model="form.currency" class="site-input mt-1"><option value="₽">₽</option><option value="$">$</option><option value="€">€</option></select></div>
