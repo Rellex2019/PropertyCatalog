@@ -41,12 +41,14 @@ const form = useForm({
     seo_title: props.property.seo_title || '',
     description: props.property.description || '',
     price: props.property.price || '',
+    discount_price: props.property.discount_price ?? '',
     currency: props.property.currency || '₽',
     address: props.property.address || '',
     region: props.property.region || 'Калининградская область',
     city: props.property.city || '',
-    area: props.property.area || '',
-    rooms: props.property.rooms || '',
+    area: props.property.area ?? '',
+    land_area: props.property.land_area ?? '',
+    rooms: props.property.rooms ?? '',
     floor: props.property.floor || '',
     total_floors: props.property.total_floors || '',
     type: props.property.type || '',
@@ -64,8 +66,6 @@ const submitting = ref(false);
 const errors = ref({});
 const localErrors = ref({});
 const amenitiesInput = ref(Array.isArray(props.property.amenities) ? props.property.amenities.join(', ') : '');
-const isStudio = computed(() => form.type === 'Студия');
-watch(isStudio, (value) => { if (value) form.rooms = ''; });
 const imagePreviews = ref([]);
 const cropper = ref({ show: false, type: null, index: -1, src: '', title: '' });
 const galleryOrder = ref(existingImages.value.map((img) => ({ kind: 'existing', id: img.id })));
@@ -225,11 +225,13 @@ const submit = () => {
                     <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">Описание</label><textarea id="description" v-model="form.description" rows="4" class="site-input mt-1"></textarea><InputError class="mt-2" :message="errorFor('description')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Цена *</label><input id="price" v-model="form.price" type="number" required min="0" step="0.01" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('price')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Валюта</label><select id="currency" v-model="form.currency" class="site-input mt-1"><option value="₽">₽</option><option value="$">$</option><option value="€">€</option></select></div>
+                    <div><label class="block text-sm font-medium text-brand-ink">Цена со скидкой</label><input id="discount_price" v-model="form.discount_price" type="number" min="0" step="0.01" class="site-input mt-1" placeholder="Например: 4500000" /><p class="mt-1 text-xs text-brand-muted">Необязательно. Должна быть ниже обычной цены. На сайте старая цена будет зачёркнута, процент скидки посчитается автоматически.</p><InputError class="mt-2" :message="errorFor('discount_price')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Регион *</label><input id="region" v-model="form.region" type="text" required list="russia-regions-edit" class="site-input mt-1" /><datalist id="russia-regions-edit"><option v-for="r in regions" :key="r" :value="r" /></datalist><InputError class="mt-2" :message="errorFor('region')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Город *</label><input id="city" v-model="form.city" type="text" required class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('city')" /></div>
                     <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">Адрес *</label><input id="address" v-model="form.address" type="text" required class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('address')" /></div>
-                    <div><label class="block text-sm font-medium text-brand-ink">Площадь (м²) *</label><input id="area" v-model="form.area" type="number" required min="0" step="0.1" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('area')" /></div>
-                    <div v-if="!isStudio"><label class="block text-sm font-medium text-brand-ink">Комнат *</label><input id="rooms" v-model="form.rooms" type="number" :required="!isStudio" min="0" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('rooms')" /></div>
+                    <div><label class="block text-sm font-medium text-brand-ink">Площадь объекта (м²)</label><input id="area" v-model="form.area" type="number" min="0" step="0.1" class="site-input mt-1" placeholder="Например: 54.5" /><p class="mt-1 text-xs text-brand-muted">Заполните площадь объекта или площадь участка (хотя бы одно поле обязательно). Если не заполнено — на сайте не показывается.</p><InputError class="mt-2" :message="errorFor('area')" /></div>
+                    <div><label class="block text-sm font-medium text-brand-ink">Площадь участка (м²)</label><input id="land_area" v-model="form.land_area" type="number" min="0" step="0.01" class="site-input mt-1" placeholder="Например: 6" /><p class="mt-1 text-xs text-brand-muted">Необязательно. Если не заполнено — на карточке не показывается.</p><InputError class="mt-2" :message="errorFor('land_area')" /></div>
+                    <div><label class="block text-sm font-medium text-brand-ink">Комнат</label><input id="rooms" v-model="form.rooms" type="number" min="0" class="site-input mt-1" placeholder="0 = студия" /><p class="mt-1 text-xs text-brand-muted">0 — студия. Можно оставить пустым, если не применимо.</p><InputError class="mt-2" :message="errorFor('rooms')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Этаж *</label><input id="floor" v-model="form.floor" type="number" required min="0" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('floor')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Этажей в доме *</label><input id="total_floors" v-model="form.total_floors" type="number" required min="1" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('total_floors')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Тип *</label><select id="type" v-model="form.type" required class="site-input mt-1"><option value="">Выберите тип</option><option v-for="type in props.types" :key="type" :value="type">{{ type }}</option></select></div>

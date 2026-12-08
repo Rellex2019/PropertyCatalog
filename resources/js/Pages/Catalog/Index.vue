@@ -41,7 +41,7 @@ const catalogSchema = computed(() => ({
 
 const page = usePage();
 
-const propertyTypes = ['Квартира', 'Студия', 'Апартаменты', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'];
+const propertyTypes = ['Квартира', 'Апартаменты', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок', 'Гараж/паркинг'];
 
 const initialFilters = () => {
     const params = new URLSearchParams(page.url.split('?')[1] || '');
@@ -53,7 +53,7 @@ const initialFilters = () => {
         type: propertyTypes.includes(type) ? type : 'all',
         priceMin: params.get('priceMin') || '',
         priceMax: params.get('priceMax') || '',
-        rooms: ['1', '2', '3', '4', '5'].includes(rooms) ? rooms : 'all',
+        rooms: ['studio', '1', '2', '3', '4', '5'].includes(rooms) ? rooms : 'all',
     };
 };
 
@@ -109,9 +109,13 @@ const filteredProperties = computed(() => {
     }
 
     if (filters.value.rooms !== 'all') {
-        result = result.filter(p => Number(filters.value.rooms) === 4
-            ? p.rooms >= 4
-            : p.rooms === Number(filters.value.rooms));
+        if (filters.value.rooms === 'studio') {
+            result = result.filter(p => Number(p.rooms) === 0);
+        } else {
+            result = result.filter(p => Number(filters.value.rooms) === 4
+                ? Number(p.rooms) >= 4
+                : Number(p.rooms) === Number(filters.value.rooms));
+        }
     }
 
     return sortProperties(result);

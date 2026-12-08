@@ -24,11 +24,13 @@ class Property extends Model
         'seo_title',
         'description',
         'price',
+        'discount_price',
         'currency',
         'region',
         'address',
         'city',
         'area',
+        'land_area',
         'rooms',
         'floor',
         'total_floors',
@@ -42,7 +44,9 @@ class Property extends Model
 
     protected $casts = [
         'price' => 'decimal:2',
+        'discount_price' => 'decimal:2',
         'area' => 'decimal:2',
+        'land_area' => 'decimal:2',
         'amenities' => 'array',
         'is_featured' => 'boolean',
         'is_active' => 'boolean',
@@ -123,15 +127,16 @@ class Property extends Model
     {
         $areaValue = is_numeric($area) ? (float) $area : null;
         $areaText = $areaValue !== null ? rtrim(rtrim(number_format($areaValue, 1, '.', ''), '0'), '.').' м²' : '';
+        $roomsInt = is_numeric($rooms) ? (int) $rooms : null;
 
         return match ($type) {
-            'Квартира' => trim(self::roomsLabel($rooms).' квартира'.($areaText !== '' ? ' '.$areaText : '')),
-            'Студия' => trim('студия'.($areaText !== '' ? ' '.$areaText : '')),
-            'Апартаменты' => trim('апартаменты'.($areaText !== '' ? ' '.$areaText : '')),
+            'Квартира' => trim((($roomsInt === 0) ? 'студия' : self::roomsLabel($rooms).' квартира').($areaText !== '' ? ' '.$areaText : '')),
+            'Апартаменты' => trim((($roomsInt === 0) ? 'студия-апартаменты' : self::roomsLabel($rooms).' апартаменты').($areaText !== '' ? ' '.$areaText : '')),
             'Дом' => trim('дом'.($areaText !== '' ? ' '.$areaText : '')),
             'Таунхаус' => trim('таунхаус'.($areaText !== '' ? ' '.$areaText : '')),
             'Коммерческая' => trim('коммерческая недвижимость'.($areaText !== '' ? ' '.$areaText : '')),
             'Земельный участок' => trim('земельный участок'.($areaText !== '' ? ' '.$areaText : '')),
+            'Гараж/паркинг' => trim('гараж/паркинг'.($areaText !== '' ? ' '.$areaText : '')),
             default => trim(($type !== '' ? mb_strtolower($type) : 'объект недвижимости').($areaText !== '' ? ' '.$areaText : '')),
         };
     }

@@ -19,7 +19,7 @@ class PropertyController extends Controller
 {
     private const STATUSES = ['Продажа', 'Аренда'];
 
-    private const TYPES = ['Квартира', 'Студия', 'Апартаменты', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок'];
+    private const TYPES = ['Квартира', 'Апартаменты', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок', 'Гараж/паркинг'];
 
     public function index(Request $request): Response
     {
@@ -87,9 +87,6 @@ class PropertyController extends Controller
         $imageSettings = $this->validatedImageSettings($request, 'image_settings');
         $gallerySettings = $this->validatedGallerySettings($request);
 
-        if (($validated['type'] ?? null) === 'Студия') {
-            $validated['rooms'] = null;
-        }
         $validated['seo_title'] = filled($validated['seo_title'] ?? null) ? trim((string) $validated['seo_title']) : null;
 
         DB::transaction(function () use ($request, $validated, $imageSettings, $gallerySettings) {
@@ -157,9 +154,6 @@ class PropertyController extends Controller
         $gallerySettings = $this->validatedGallerySettings($request);
         $existingSettings = $this->validatedExistingImageSettings($request);
 
-        if (($validated['type'] ?? null) === 'Студия') {
-            $validated['rooms'] = null;
-        }
         $validated['seo_title'] = filled($validated['seo_title'] ?? null) ? trim((string) $validated['seo_title']) : null;
 
         DB::transaction(function () use ($request, $property, $validated, $imageSettings, $gallerySettings, $existingSettings) {
@@ -325,8 +319,10 @@ class PropertyController extends Controller
             'region' => ['required', 'string', Rule::in(config('regions_ru'))],
             'address' => 'required|string|max:255',
             'city' => 'required|string|max:100',
-            'area' => 'required|numeric|min:0',
-            'rooms' => [Rule::requiredIf(fn () => $request->input('type') !== 'Студия'), 'nullable', 'integer', 'min:0'],
+            'area' => 'nullable|numeric|min:0|required_without:land_area',
+            'land_area' => 'nullable|numeric|min:0|required_without:area',
+            'discount_price' => 'nullable|numeric|min:0|lt:price',
+            'rooms' => 'nullable|integer|min:0',
             'floor' => 'required|integer|min:0',
             'total_floors' => 'required|integer|min:0',
             'type' => ['required', 'string', Rule::in(self::TYPES)],

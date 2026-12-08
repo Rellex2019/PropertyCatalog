@@ -29,6 +29,7 @@ const typeOptions = computed(() => [
 
 const roomOptions = [
     { value: 'all', label: 'Все' },
+    { value: 'studio', label: 'Студия' },
     { value: '1', label: '1' },
     { value: '2', label: '2' },
     { value: '3', label: '3' },
@@ -53,7 +54,7 @@ const activeFilters = computed(() => {
         items.push(`до ${props.filters.priceMax} ₽`);
     }
     if (props.filters.rooms !== 'all') {
-        items.push(`${props.filters.rooms === '4' ? '4+' : props.filters.rooms} комн.`);
+        items.push(props.filters.rooms === 'studio' ? 'Студия' : `${props.filters.rooms === '4' ? '4+' : props.filters.rooms} комн.`);
     }
 
     return items;
@@ -225,7 +226,7 @@ onBeforeUnmount(() => {
 
                     <div>
                         <p class="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-brand-soft">Комнаты</p>
-                        <div class="grid grid-cols-5 gap-2">
+                        <div class="grid grid-cols-3 gap-2">
                             <button
                                 v-for="option in roomOptions"
                                 :key="option.value"

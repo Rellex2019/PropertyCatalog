@@ -22,11 +22,13 @@ const form = useForm({
     seo_title: '',
     description: '',
     price: '',
+    discount_price: '',
     currency: '₽',
     address: '',
     region: 'Калининградская область',
     city: '',
     area: '',
+    land_area: '',
     rooms: '',
     floor: '',
     total_floors: '',
@@ -44,8 +46,6 @@ const submitting = ref(false);
 const errors = ref({});
 const localErrors = ref({});
 const amenitiesInput = ref('');
-const isStudio = computed(() => form.type === 'Студия');
-watch(isStudio, (value) => { if (value) form.rooms = ''; });
 const imagePreviews = ref([]);
 const cropper = ref({ show: false, index: -1, src: '', title: '' });
 
@@ -193,6 +193,12 @@ const submit = () => {
                         </select>
                         <InputError class="mt-2" :message="errorFor('currency')" />
                     </div>
+                    <div>
+                        <label class="block text-sm font-medium text-brand-ink">Цена со скидкой</label>
+                        <input id="discount_price" v-model="form.discount_price" type="number" min="0" step="0.01" class="site-input mt-1" placeholder="Например: 4500000" />
+                        <p class="mt-1 text-xs text-brand-muted">Необязательно. Должна быть ниже обычной цены. На сайте старая цена будет зачёркнута, процент скидки посчитается автоматически.</p>
+                        <InputError class="mt-2" :message="errorFor('discount_price')" />
+                    </div>
 
                     <div>
                         <label class="block text-sm font-medium text-brand-ink">Регион *</label>
@@ -213,13 +219,20 @@ const submit = () => {
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-brand-ink">Площадь (м²) *</label>
-                        <input id="area" v-model="form.area" type="number" required min="0" step="0.1" class="site-input mt-1" />
+                        <label class="block text-sm font-medium text-brand-ink">Площадь объекта (м²)</label>
+                        <input id="area" v-model="form.area" type="number" min="0" step="0.1" class="site-input mt-1" placeholder="Например: 54.5" />
+                        <p class="mt-1 text-xs text-brand-muted">Заполните площадь объекта или площадь участка (хотя бы одно поле обязательно). Если не заполнено — на сайте не показывается.</p>
                         <InputError class="mt-2" :message="errorFor('area')" />
                     </div>
-                    <div v-if="!isStudio">
+                    <div>
+                        <label class="block text-sm font-medium text-brand-ink">Площадь участка (м²)</label>
+                        <input id="land_area" v-model="form.land_area" type="number" min="0" step="0.01" class="site-input mt-1" placeholder="Например: 6" />
+                        <p class="mt-1 text-xs text-brand-muted">Необязательно. Если не заполнено — на карточке не показывается.</p>
+                        <InputError class="mt-2" :message="errorFor('land_area')" />
+                    </div>
+                    <div>
                         <label class="block text-sm font-medium text-brand-ink">Комнат *</label>
-                        <input id="rooms" v-model="form.rooms" type="number" :required="!isStudio" min="0" class="site-input mt-1" />
+                        <input id="rooms" v-model="form.rooms" type="number"  min="0" class="site-input mt-1" />
                         <InputError class="mt-2" :message="errorFor('rooms')" />
                     </div>
                     <div>

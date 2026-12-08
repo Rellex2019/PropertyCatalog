@@ -315,8 +315,26 @@ const statusClass = computed(() => {
 });
 
 // Форматирование цены
-const formattedPrice = computed(() => {
-    return new Intl.NumberFormat('ru-RU').format(props.property.price);
+const formatPrice = (v) => new Intl.NumberFormat('ru-RU').format(Number(v || 0));
+const hasValue = (v) => v !== null && v !== undefined && v !== '' && Number(v) > 0;
+const hasDiscount = computed(() => {
+    const oldP = Number(props.property.price || 0);
+    const newP = Number(props.property.discount_price || 0);
+    return newP > 0 && oldP > 0 && newP < oldP;
+});
+const discountPercent = computed(() => {
+    if (!hasDiscount.value) return 0;
+    const oldP = Number(props.property.price || 0);
+    const newP = Number(props.property.discount_price || 0);
+    return Math.round((1 - newP / oldP) * 100);
+});
+const displayPrice = computed(() => hasDiscount.value ? Number(props.property.discount_price || 0) : Number(props.property.price || 0));
+const formattedPrice = computed(() => formatPrice(displayPrice.value));
+const roomsLabel = computed(() => {
+    const r = props.property.rooms;
+    if (r === 0 || r === '0') return 'Студия';
+    if (r === null || r === undefined || r === '') return null;
+    return r;
 });
 </script>
 
@@ -361,7 +379,7 @@ const formattedPrice = computed(() => {
             <div class="site-card glass-card overflow-hidden">
                 <div class="grid grid-cols-1 gap-6 p-5 sm:p-8 lg:grid-cols-2">
                     <!-- Левая колонка - Галерея -->
-                    <div class="relative">
+                    <div class="self-start">
                         <div class="relative h-[400px] overflow-hidden rounded-3xl bg-brand-sand/50">
                             <img :src="currentImage.preview || currentImage.image" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 h-full w-full scale-125 object-cover blur-2xl brightness-[0.92] saturate-150" />
                             <div class="absolute inset-0 z-[1] flex items-center justify-center" style="container-type:size">
@@ -399,33 +417,33 @@ const formattedPrice = computed(() => {
                             >
                                 {{ property.status }}
                             </span>
+
+                            <button
+                                v-if="showNavigation"
+                                @click="prevSlide"
+                                @mouseenter="stopAutoplay"
+                                @mouseleave="startAutoplay"
+                                class="absolute left-2 sm:left-3 top-1/2 z-30 -translate-y-1/2 bg-surface-overlay/90 hover:bg-surface-elevated text-brand p-2 sm:p-2.5 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none"
+                                aria-label="Предыдущее фото"
+                            >
+                                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                                </svg>
+                            </button>
+
+                            <button
+                                v-if="showNavigation"
+                                @click="nextSlide"
+                                @mouseenter="stopAutoplay"
+                                @mouseleave="startAutoplay"
+                                class="absolute right-2 sm:right-3 top-1/2 z-30 -translate-y-1/2 bg-surface-overlay/90 hover:bg-surface-elevated text-brand p-2 sm:p-2.5 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none"
+                                aria-label="Следующее фото"
+                            >
+                                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </button>
                         </div>
-
-                        <button
-                            v-if="showNavigation"
-                            @click="prevSlide"
-                            @mouseenter="stopAutoplay"
-                            @mouseleave="startAutoplay"
-                            class="absolute left-1 sm:left-2 top-1/2 z-20 -translate-y-1/2 bg-surface-overlay/90 hover:bg-surface-elevated text-brand p-1.5 sm:p-2 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none"
-                            aria-label="Предыдущее фото"
-                        >
-                            <svg class="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                            </svg>
-                        </button>
-
-                        <button
-                            v-if="showNavigation"
-                            @click="nextSlide"
-                            @mouseenter="stopAutoplay"
-                            @mouseleave="startAutoplay"
-                            class="absolute right-1 sm:right-2 top-1/2 z-20 -translate-y-1/2 bg-surface-overlay/90 hover:bg-surface-elevated text-brand p-1.5 sm:p-2 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none"
-                            aria-label="Следующее фото"
-                        >
-                            <svg class="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                            </svg>
-                        </button>
 
                         <!-- Индикаторы -->
                         <div v-if="showIndicators" class="flex justify-center gap-1.5 sm:gap-2 mt-3 sm:mt-4">
@@ -472,10 +490,15 @@ const formattedPrice = computed(() => {
                                 />
                             </button>
                         </div>
+
+                        <div v-if="property.description" class="mt-5 border-t border-brand-line pt-5">
+                            <h2 class="text-lg sm:text-xl font-semibold text-brand mb-3">Описание</h2>
+                            <p class="text-sm sm:text-base text-brand leading-relaxed whitespace-pre-line">{{ property.description }}</p>
+                        </div>
                     </div>
 
                     <!-- Правая колонка - Информация -->
-                    <div>
+                    <div class="self-start">
                         <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold text-brand mb-1 sm:mb-2">
                             {{ property.title }}
                         </h1>
@@ -488,25 +511,35 @@ const formattedPrice = computed(() => {
                             <span class="truncate">{{ property.city }}<template v-if="property.region && property.region !== property.city">, {{ property.region }}</template>, {{ property.address }}</span>
                         </p>
 
-                        <div class="flex items-center mb-4 sm:mb-6">
-                            <span class="text-2xl sm:text-3xl font-bold text-brand">
-                                {{ formattedPrice }} ₽
-                            </span>
+                        <div class="mb-4 sm:mb-6">
+                            <div v-if="hasDiscount" class="mb-1 flex items-center gap-2">
+                                <span class="text-base sm:text-lg text-brand-muted line-through">{{ formatPrice(property.price) }} {{ property.currency || '₽' }}</span>
+                                <span class="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">-{{ discountPercent }}%</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl sm:text-3xl font-bold text-brand">
+                                    {{ formattedPrice }} {{ property.currency || '₽' }}
+                                </span>
+                            </div>
                         </div>
 
                         <!-- Характеристики -->
                         <div class="grid grid-cols-2 gap-2 sm:gap-4 mb-4 sm:mb-6">
-                            <div class="p-2 sm:p-3 bg-brand-cream rounded-xl">
-                                <span class="block text-[10px] sm:text-sm text-brand-muted">Площадь</span>
+                            <div v-if="hasValue(property.area)" class="p-2 sm:p-3 bg-brand-cream rounded-xl">
+                                <span class="block text-[10px] sm:text-sm text-brand-muted">Площадь объекта</span>
                                 <span class="text-base sm:text-lg font-semibold">{{ property.area }} м²</span>
                             </div>
-                            <div v-if="property.type !== 'Студия'" class="p-2 sm:p-3 bg-brand-cream rounded-xl">
-                                <span class="block text-[10px] sm:text-sm text-brand-muted">Комнат</span>
-                                <span class="text-base sm:text-lg font-semibold">{{ property.rooms }}</span>
+                            <div v-if="hasValue(property.land_area)" class="p-2 sm:p-3 bg-brand-cream rounded-xl">
+                                <span class="block text-[10px] sm:text-sm text-brand-muted">Площадь участка</span>
+                                <span class="text-base sm:text-lg font-semibold">{{ property.land_area }} м²</span>
                             </div>
-                            <div class="p-2 sm:p-3 bg-brand-cream rounded-xl">
+                            <div v-if="roomsLabel !== null" class="p-2 sm:p-3 bg-brand-cream rounded-xl">
+                                <span class="block text-[10px] sm:text-sm text-brand-muted">Комнат</span>
+                                <span class="text-base sm:text-lg font-semibold">{{ roomsLabel }}</span>
+                            </div>
+                            <div v-if="property.floor !== null && property.floor !== ''" class="p-2 sm:p-3 bg-brand-cream rounded-xl">
                                 <span class="block text-[10px] sm:text-sm text-brand-muted">Этаж</span>
-                                <span class="text-base sm:text-lg font-semibold">{{ property.floor }} / {{ property.total_floors }}</span>
+                                <span class="text-base sm:text-lg font-semibold">{{ property.floor }}<template v-if="property.total_floors"> / {{ property.total_floors }}</template></span>
                             </div>
                             <div class="p-2 sm:p-3 bg-brand-cream rounded-xl">
                                 <span class="block text-[10px] sm:text-sm text-brand-muted">Дата</span>
@@ -514,7 +547,6 @@ const formattedPrice = computed(() => {
                             </div>
                         </div>
 
-                        <!-- Удобства -->
                         <div v-if="amenities.length" class="mb-4 sm:mb-6">
                             <h3 class="text-xs sm:text-sm font-medium text-brand mb-1.5 sm:mb-2">Удобства:</h3>
                             <div class="flex flex-wrap gap-1 sm:gap-2">
@@ -558,13 +590,6 @@ const formattedPrice = computed(() => {
                     </div>
                 </div>
 
-                <!-- Описание -->
-                <div class="px-4 sm:px-6 py-4 sm:py-6 border-t border-brand-line">
-                    <h2 class="text-lg sm:text-xl font-semibold text-brand mb-3 sm:mb-4">Описание</h2>
-                    <p class="text-sm sm:text-base text-brand leading-relaxed whitespace-pre-line">
-                        {{ property.description }}
-                    </p>
-                </div>
             </div>
 
             <!-- Похожие объекты -->
@@ -591,8 +616,12 @@ const formattedPrice = computed(() => {
                                     {{ similarProperty.title }}
                                 </h3>
                                 <p class="text-xs sm:text-sm text-brand-muted mb-1.5 sm:mb-2 truncate">{{ similarProperty.address }}</p>
+                                <div v-if="Number(similarProperty.discount_price) > 0 && Number(similarProperty.discount_price) < Number(similarProperty.price)" class="mb-0.5 flex items-center gap-2">
+                                    <span class="text-xs text-brand-muted line-through">{{ formatPrice(similarProperty.price) }} {{ similarProperty.currency || '₽' }}</span>
+                                    <span class="rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-600">-{{ Math.round((1 - Number(similarProperty.discount_price) / Number(similarProperty.price)) * 100) }}%</span>
+                                </div>
                                 <p class="text-base sm:text-lg font-bold text-brand">
-                                    {{ new Intl.NumberFormat('ru-RU').format(similarProperty.price) }} ₽
+                                    {{ formatPrice((Number(similarProperty.discount_price) > 0 && Number(similarProperty.discount_price) < Number(similarProperty.price)) ? similarProperty.discount_price : similarProperty.price) }} {{ similarProperty.currency || '₽' }}
                                 </p>
                             </div>
                         </Link>

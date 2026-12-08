@@ -160,12 +160,16 @@ class PropertyController extends Controller
             }
 
             if ($request->input('rooms') && $request->input('rooms') !== 'all') {
-                $rooms = (int) $request->input('rooms');
-
-                if ($rooms >= 4) {
-                    $query->where('rooms', '>=', 4);
+                $roomsRaw = $request->input('rooms');
+                if ((string) $roomsRaw === 'studio' || (string) $roomsRaw === '0') {
+                    $query->where('rooms', 0);
                 } else {
-                    $query->where('rooms', $rooms);
+                    $rooms = (int) $roomsRaw;
+                    if ($rooms >= 4) {
+                        $query->where('rooms', '>=', 4);
+                    } else {
+                        $query->where('rooms', $rooms);
+                    }
                 }
             }
 
