@@ -192,14 +192,8 @@ class PropertyController extends Controller
         $key = CatalogCache::propertyShowKey($property->slug ?? (string) $property->id);
 
         $payload = Cache::remember($key, CatalogCache::SHOW_TTL, function () use ($property) {
-            $similarProperties = Property::published()
-                ->with('images')
-                ->where('type', $property->type)
-                ->where('id', '!=', $property->id)
-                ->limit(3)
-                ->get();
-
             $fresh = $property->load('images');
+            $similarProperties = $this->findSimilarProperties($fresh);
 
             return [
                 'property' => $fresh->toArray(),
@@ -210,5 +204,121 @@ class PropertyController extends Controller
         });
 
         return Inertia::render('Catalog/Show', $payload);
+    }
+
+
+    /**
+     * @return IlluminateSupportCollection<int, Property>
+     */
+    private function findSimilarProperties(Property $property)
+    {
+        $query = Property::published()
+            ->with('images')
+            ->where('id', '!=', $property->id);
+
+        if (!empty($property->city)) {
+            $query->where('city', $property->city);
+        } elseif (!empty($property->region)) {
+            $query->where('region', $property->region);
+        }
+
+        $candidates = (clone $query)
+            ->latest('published_at')
+            ->limit(60)
+            ->get();
+
+        if ($candidates->count() < 3 && empty($property->city) && empty($property->region)) {
+            $candidates = Property::published()
+                ->with('images')
+                ->where('id', '!=', $property->id)
+                ->latest('published_at')
+                ->limit(60)
+                ->get();
+        }
+
+        $targetPrice = $this->effectivePrice($property);
+        $targetArea = is_numeric($property->area) ? (float) $property->area : null;
+        $targetLand = is_numeric($property->land_area) ? (float) $property->land_area : null;
+        $targetRooms = is_numeric($property->rooms) ? (int) $property->rooms : null;
+
+        $targetAmenities = collect(is_array($property->amenities) ? $property->amenities : [])
+            ->map(fn ($v) => mb_strtolower(trim((string) $v)))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return $candidates
+            ->map(function (Property $candidate) use ($property, $targetPrice, $targetArea, $targetLand, $targetRooms, $targetAmenities) {
+                $score = 0.0;
+
+                if (!empty($property->city) && $candidate->city === $property->city) {
+                    $score += 200;
+                } elseif (!empty($property->region) && $candidate->region === $property->region) {
+                    $score += 120;
+                }
+
+                $candidatePrice = $this->effectivePrice($candidate);
+                if ($targetPrice !== null && $candidatePrice !== null && $targetPrice > 0) {
+                    $priceDiffRatio = abs($targetPrice - $candidatePrice) / $targetPrice;
+                    $score += max(0, 90 * (1 - min($priceDiffRatio, 1)));
+                }
+
+                if ($candidate->type === $property->type) {
+                    $score += 60;
+                }
+
+                $candidateAmenities = collect(is_array($candidate->amenities) ? $candidate->amenities : [])
+                    ->map(fn ($v) => mb_strtolower(trim((string) $v)))
+                    ->filter()
+                    ->unique()
+                    ->values();
+                if ($targetAmenities->isNotEmpty() && $candidateAmenities->isNotEmpty()) {
+                    $common = $targetAmenities->intersect($candidateAmenities)->count();
+                    $ratio = $common / max($targetAmenities->count(), 1);
+                    $score += min(35, $ratio * 35);
+                }
+
+                if ($targetRooms !== null && is_numeric($candidate->rooms)) {
+                    $roomsDiff = abs($targetRooms - (int) $candidate->rooms);
+                    if ($roomsDiff === 0) {
+                        $score += 20;
+                    } elseif ($roomsDiff === 1) {
+                        $score += 8;
+                    }
+                }
+
+                if ($targetArea !== null && is_numeric($candidate->area) && $targetArea > 0) {
+                    $areaDiffRatio = abs($targetArea - (float) $candidate->area) / $targetArea;
+                    $score += max(0, 10 * (1 - min($areaDiffRatio, 1)));
+                }
+
+                if ($targetLand !== null && is_numeric($candidate->land_area) && $targetLand > 0) {
+                    $landDiffRatio = abs($targetLand - (float) $candidate->land_area) / $targetLand;
+                    $score += max(0, 10 * (1 - min($landDiffRatio, 1)));
+                }
+
+                $candidate->similarity_score = $score;
+                return $candidate;
+            })
+            ->sort(function (Property $a, Property $b) {
+                $scoreCmp = ($b->similarity_score <=> $a->similarity_score);
+                if ($scoreCmp !== 0) {
+                    return $scoreCmp;
+                }
+
+                return ($b->published_at?->getTimestamp() ?? 0) <=> ($a->published_at?->getTimestamp() ?? 0);
+            })
+            ->take(3)
+            ->values();
+    }
+
+    private function effectivePrice(Property $property): ?float
+    {
+        $price = is_numeric($property->price) ? (float) $property->price : null;
+        $discount = is_numeric($property->discount_price) ? (float) $property->discount_price : null;
+        if ($discount !== null && $discount > 0 && ($price === null || $discount < $price)) {
+            return $discount;
+        }
+        return $price !== null && $price > 0 ? $price : null;
     }
 }
