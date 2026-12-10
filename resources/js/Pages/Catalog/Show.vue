@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import SeoHead from '@/Components/SeoHead.vue';
 import DynamicAuthLayout from '@/Layouts/DynamicAuthLayout.vue';
 
@@ -25,6 +25,15 @@ const isDownloading = ref(false);
 const currentSlideIndex = ref(0);
 const isTransitioning = ref(false);
 const showCatalogButton = ref(false);
+
+const page = usePage();
+const contactPhone = computed(() => page.props.legal?.contact_phone || page.props.legal?.operator_phone || '');
+const contactEmail = computed(() => page.props.legal?.contact_email || page.props.legal?.operator_email || '');
+const contactWhatsapp = computed(() => page.props.legal?.contact_whatsapp || '');
+const contactTelegram = computed(() => page.props.legal?.contact_telegram || '');
+const contactMax = computed(() => page.props.legal?.contact_max || '');
+const contactPhoneHref = computed(() => contactPhone.value ? `tel:${contactPhone.value.replace(/[^\d+]/g, '')}` : '');
+const hasContacts = computed(() => !!(contactPhone.value || contactEmail.value));
 
 // Все изображения
 const asUrl = (v) => {
@@ -558,6 +567,26 @@ const roomsLabel = computed(() => {
                                 >
                                     {{ amenity }}
                                 </span>
+                            </div>
+                        </div>
+
+                        <div v-if="hasContacts" class="mt-5 rounded-2xl border border-brand-line bg-brand-cream/60 p-4 sm:p-5 dark:border-white/10 dark:bg-white/5">
+                            <h2 class="text-base sm:text-lg font-semibold text-brand">Контакты для связи</h2>
+                            <div class="mt-3 space-y-2 text-sm sm:text-base text-brand">
+                                <a v-if="contactPhone" :href="contactPhoneHref" class="flex items-center gap-2 hover:text-brand-gold-dark dark:hover:text-brand-gold-light">
+                                    <span class="text-brand-muted">Телефон:</span>
+                                    <span class="font-medium">{{ contactPhone }}</span>
+                                </a>
+                                <a v-if="contactEmail" :href="`mailto:${contactEmail}`" class="flex items-center gap-2 hover:text-brand-gold-dark dark:hover:text-brand-gold-light break-all">
+                                    <span class="text-brand-muted">Email:</span>
+                                    <span class="font-medium">{{ contactEmail }}</span>
+                                </a>
+                            </div>
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                <a v-if="contactPhone" :href="contactPhoneHref" class="site-btn-dark px-4 py-2 text-sm">Позвонить</a>
+                                <a v-if="contactWhatsapp" :href="contactWhatsapp" target="_blank" rel="noopener noreferrer" class="site-btn-outline px-4 py-2 text-sm dark:border-white/15 dark:text-content dark:hover:bg-white/10">WhatsApp</a>
+                                <a v-if="contactTelegram" :href="contactTelegram" target="_blank" rel="noopener noreferrer" class="site-btn-outline px-4 py-2 text-sm dark:border-white/15 dark:text-content dark:hover:bg-white/10">Telegram</a>
+                                <a v-if="contactMax" :href="contactMax" target="_blank" rel="noopener noreferrer" class="site-btn-outline px-4 py-2 text-sm dark:border-white/15 dark:text-content dark:hover:bg-white/10">MAX</a>
                             </div>
                         </div>
 

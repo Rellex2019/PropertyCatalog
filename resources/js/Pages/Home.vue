@@ -44,8 +44,16 @@ watch(
 
 const formatNumber = (value) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
 
+const hasDiscount = (property) => {
+    const oldP = Number(property?.price || 0);
+    const newP = Number(property?.discount_price || 0);
+    return newP > 0 && oldP > 0 && newP < oldP;
+};
+const discountPercent = (property) => hasDiscount(property) ? Math.round((1 - Number(property.discount_price) / Number(property.price)) * 100) : 0;
+const displayPrice = (property) => hasDiscount(property) ? property.discount_price : property.price;
+
 const formatPrice = (property) => {
-    return `${formatNumber(property.price)} ${property.currency || '₽'}`;
+    return `${formatNumber(displayPrice(property))} ${property.currency || '₽'}`;
 };
 
 const stats = computed(() => [
@@ -322,7 +330,11 @@ const homeSchema = computed(() => ({
                                 <span>{{ property.rooms }} комн.</span>
                                 <span>{{ property.floor }}/{{ property.total_floors }} эт.</span>
                             </div>
-                            <p class="mt-4 text-xl font-semibold text-brand">{{ formatPrice(property) }}</p>
+                            <div v-if="hasDiscount(property)" class="mt-4 flex items-center gap-2">
+                                <span class="text-sm text-brand-muted line-through">{{ formatNumber(property.price) }} {{ property.currency || '₽' }}</span>
+                                <span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">-{{ discountPercent(property) }}%</span>
+                            </div>
+                            <p class="text-xl font-semibold text-brand" :class="hasDiscount(property) ? 'mt-1' : 'mt-4'">{{ formatPrice(property) }}</p>
                         </div>
                     </Link>
                 </div>
