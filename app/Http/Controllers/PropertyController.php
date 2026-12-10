@@ -20,7 +20,7 @@ class PropertyController extends Controller
                 ['loc' => route('catalog.index'), 'lastmod' => now()->toAtomString(), 'priority' => '0.9'],
             ];
 
-            Property::active()->latest('updated_at')->get()->each(function (Property $property) use (&$urls) {
+            Property::published()->latest('updated_at')->get()->each(function (Property $property) use (&$urls) {
                 $urls[] = [
                     'loc' => route('catalog.show', $property->slug),
                     'lastmod' => $property->updated_at?->toAtomString() ?? now()->toAtomString(),
@@ -53,7 +53,7 @@ class PropertyController extends Controller
     public function home(): Response
     {
         $payload = Cache::remember(CatalogCache::HOME_KEY, CatalogCache::HOME_TTL, function () {
-            $featured = Property::active()
+            $featured = Property::published()
                 ->with('images')
                 ->featured()
                 ->latest('published_at')
@@ -63,7 +63,7 @@ class PropertyController extends Controller
             if ($featured->count() < 3) {
                 $featured = $featured
                     ->merge(
-                        Property::active()
+                        Property::published()
                             ->with('images')
                             ->whereNotIn('id', $featured->pluck('id'))
                             ->latest('published_at')
@@ -73,7 +73,7 @@ class PropertyController extends Controller
                     ->values();
             }
 
-            $popularCities = Property::active()
+            $popularCities = Property::published()
                 ->whereNotNull('city')
                 ->selectRaw('city, COUNT(*) as count')
                 ->groupBy('city')
@@ -89,10 +89,10 @@ class PropertyController extends Controller
                 'featuredProperties' => $featured->toArray(),
                 'popularCities' => $popularCities->toArray(),
                 'statistics' => [
-                    'total' => Property::active()->count(),
-                    'for_sale' => Property::active()->where('status', 'Продажа')->count(),
-                    'featured' => Property::active()->featured()->count(),
-                    'cities' => Property::active()->whereNotNull('city')->distinct()->count('city'),
+                    'total' => Property::published()->count(),
+                    'for_sale' => Property::published()->count(),
+                    'featured' => Property::published()->featured()->count(),
+                    'cities' => Property::published()->whereNotNull('city')->distinct()->count('city'),
                 ],
             ];
         });
@@ -103,7 +103,7 @@ class PropertyController extends Controller
     public function index(): Response
     {
         $payload = Cache::remember(CatalogCache::CATALOG_INDEX_KEY, CatalogCache::CATALOG_INDEX_TTL, function () {
-            $properties = Property::active()
+            $properties = Property::published()
                 ->with('images')
                 ->latest('published_at')
                 ->take(50)
@@ -111,7 +111,7 @@ class PropertyController extends Controller
 
             return [
                 'properties' => $properties->toArray(),
-                'total' => Property::active()->count(),
+                'total' => Property::published()->count(),
             ];
         });
 
@@ -132,7 +132,7 @@ class PropertyController extends Controller
         $key = CatalogCache::searchKey($params);
 
         $payload = Cache::remember($key, CatalogCache::SEARCH_TTL, function () use ($request) {
-            $query = Property::active()->with('images');
+            $query = Property::published()->with('images');
 
             if ($request->filled('search')) {
                 $search = $request->string('search')->toString();
@@ -192,7 +192,7 @@ class PropertyController extends Controller
         $key = CatalogCache::propertyShowKey($property->slug ?? (string) $property->id);
 
         $payload = Cache::remember($key, CatalogCache::SHOW_TTL, function () use ($property) {
-            $similarProperties = Property::active()
+            $similarProperties = Property::published()
                 ->with('images')
                 ->where('type', $property->type)
                 ->where('id', '!=', $property->id)

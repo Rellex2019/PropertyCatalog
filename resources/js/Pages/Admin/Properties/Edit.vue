@@ -52,11 +52,10 @@ const form = useForm({
     floor: props.property.floor || '',
     total_floors: props.property.total_floors || '',
     type: props.property.type || '',
-    status: props.property.status || 'Продается',
+    status: props.property.status || 'Опубликован',
     images: [],
     images_settings: [],
     is_featured: !!props.property.is_featured,
-    is_active: !!props.property.is_active,
     amenities: props.property.amenities || [],
     published_at: toDate(props.property.published_at) || new Date().toISOString().split('T')[0],
     delete_image_ids: [],
@@ -159,6 +158,89 @@ const applyCrop = ({ object_position, width, height, frame_x = null, frame_y = n
     cropper.value.show = false;
 };
 
+
+const generateSeoTitle = () => {
+    const type = form.type || '';
+    const rooms = form.rooms === '' || form.rooms === null ? null : Number(form.rooms);
+    const area = form.area === '' || form.area === null ? null : Number(form.area);
+    const landArea = form.land_area === '' || form.land_area === null ? null : Number(form.land_area);
+    const city = (form.city || '').trim();
+    const region = (form.region || '').trim();
+    const address = (form.address || '').trim();
+    const fmt = (v) => { const n = Number(v); if (!Number.isFinite(n)) return ''; return String(Math.round(n * 10) / 10).replace(/\.0$/, '') + ' м²'; };
+    const areaText = fmt(area);
+    const landText = fmt(landArea);
+    const roomsText = rooms && rooms > 0 ? rooms + '-комнатную' : '';
+    const amenityList = ((typeof amenitiesInput !== 'undefined' ? amenitiesInput.value : '') || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 2);
+    const features = amenityList.length ? ' с ' + amenityList.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(', ') : '';
+
+    let subject = 'объект недвижимости';
+    if (type === 'Квартира') subject = rooms === 0 ? 'студию' : (roomsText ? roomsText + ' квартиру' : 'квартиру');
+    else if (type === 'Апартаменты') subject = rooms === 0 ? 'студию-апартаменты' : (roomsText ? roomsText + ' апартаменты' : 'апартаменты');
+    else if (type === 'Дом') subject = 'дом';
+    else if (type === 'Таунхаус') subject = 'таунхаус';
+    else if (type === 'Коммерческая') subject = 'коммерческое помещение';
+    else if (type === 'Земельный участок') subject = 'участок';
+    else if (type === 'Гараж/паркинг') subject = 'гараж/паркинг';
+    else if (type) subject = type.toLowerCase();
+    if (areaText) subject += ' ' + areaText;
+    else if (type === 'Земельный участок' && landText) subject += ' ' + landText;
+    else if (type === 'Дом' && landText) subject += ' на участке ' + landText;
+
+    const locality = city || region;
+    let addr = (address || '');
+    if (locality) addr = addr.replace(new RegExp('^' + locality.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s,]+', 'i'), '');
+    addr = addr.replace(/^(Россия|РФ)[\s,]+/i, '').trim();
+    const placeMatch = addr.match(/\b(пос(?:елок|ёлок)?|п\.?|деревня|д\.?|село|с\.?|ЖК|КП|микрорайон|мкр\.?)\s+([^,]+?)(?=,\s*(?:ул\.?|улица|пр\.?|проспект|пр-т|ш\.?|шоссе|пер\.?|переулок|наб\.?|набережная|бул\.?|бульвар|пл\.?|площадь|д\.?|дом|кв\.?|квартира|корп\.?|корпус|стр\.?|строение|лит\.?|$))/i);
+    let place = '';
+    if (placeMatch) {
+        const prefMap = { 'пос': 'поселке', 'поселок': 'поселке', 'посёлок': 'поселке', 'п': 'поселке', 'деревня': 'деревне', 'д': 'деревне', 'село': 'селе', 'с': 'селе', 'жк': 'ЖК', 'кп': 'КП', 'микрорайон': 'микрорайоне', 'мкр': 'микрорайоне' };
+        const rawPref = placeMatch[1].toLowerCase().replace(/\.$/, '');
+        place = (prefMap[rawPref] || placeMatch[1]) + ' ' + placeMatch[2].trim().replace(/[.,\s]+$/, '');
+    }
+    let street = addr;
+    if (placeMatch) street = addr.replace(placeMatch[0], '').replace(/^[\s,]+/, '');
+    const streetParts = street.split(',').map((p) => p.trim()).filter(Boolean);
+    const unitRe = /^(?:д\.?|дом|к\.?|корп\.?|корпус|стр\.?|строение|строен\.?|лит\.?|литер|кв\.?|квартира|оф\.?|офис|пом\.?|помещение|под\.?|подъезд|вл\.?|владение|уч\.?|участок|№)\b/i;
+    const kept = [];
+    for (const part of streetParts) {
+        if (unitRe.test(part)) continue;
+        if (/^\d+[A-Za-zА-Яа-яЁё]?(?:[\/\-]\d+[A-Za-zА-Яа-яЁё]?)?$/.test(part)) continue;
+        kept.push(part);
+    }
+    street = kept.join(', ');
+    const unitInline = '(?:д\\.?|дом|к\\.?|корп\\.?|корпус|стр\\.?|строение|строен\\.?|лит\\.?|литер|кв\\.?|квартира|оф\\.?|офис|пом\\.?|помещение|под\\.?|подъезд|вл\\.?|владение|уч\\.?|участок|№)';
+    street = street.replace(new RegExp('[,\\s]+' + unitInline + '\\s*[A-Za-zА-Яа-яЁё0-9\\/-]+', 'ig'), '').trim();
+    street = street.replace(new RegExp('\\s+' + unitInline + '\\s*$', 'i'), '').trim();
+    street = street.replace(/[,\s]+\d+[A-Za-zА-Яа-яЁё]?(?:[\/\-]\d+[A-Za-zА-Яа-яЁё]?)*$/, '').trim().replace(/[.,\s]+$/, '');
+    if (street && !/^(ул\.?|улица|пр\.?|проспект|пр-т|ш\.?|шоссе|пер\.?|переулок|наб\.?|набережная|бул\.?|бульвар|пл\.?|площадь|туп\.?|тупик|проезд|линия|аллея)\b/i.test(street)) {
+        if (/^[А-ЯA-ZЁ0-9]/.test(street) && street.split(/\s+/).length <= 6) street = 'ул. ' + street;
+        else street = '';
+    }
+    const cityPrepMap = { 'москва': 'Москве', 'санкт-петербург': 'Санкт-Петербурге', 'калининград': 'Калининграде', 'сочи': 'Сочи', 'геленджик': 'Геленджике', 'анапа': 'Анапе', 'краснодар': 'Краснодаре', 'новосибирск': 'Новосибирске', 'екатеринбург': 'Екатеринбурге', 'казань': 'Казани', 'нижний новгород': 'Нижнем Новгороде', 'ростов-на-дону': 'Ростове-на-Дону', 'балашиха': 'Балашихе', 'зеленоградск': 'Зеленоградске', 'светлогорск': 'Светлогорске' };
+    let cityIn = locality;
+    const low = locality.toLowerCase();
+    if (cityPrepMap[low]) cityIn = cityPrepMap[low];
+    else if (/ия$/i.test(locality)) cityIn = locality.slice(0, -2) + 'ии';
+    else if (/ый$/i.test(locality) || /ой$/i.test(locality)) cityIn = locality.slice(0, -2) + 'ом';
+    else if (/ий$/i.test(locality)) cityIn = locality.slice(0, -2) + 'ем';
+    else if (/ая$/i.test(locality)) cityIn = locality.slice(0, -2) + 'ой';
+    else if (/яя$/i.test(locality)) cityIn = locality.slice(0, -2) + 'ей';
+    else if (/а$/i.test(locality)) cityIn = locality.slice(0, -1) + 'е';
+    else if (/я$/i.test(locality)) cityIn = locality.slice(0, -1) + 'е';
+    else if (/ь$/i.test(locality)) cityIn = locality.slice(0, -1) + 'и';
+    else if (/й$/i.test(locality)) cityIn = locality.slice(0, -1) + 'е';
+    else if (/[бвгджзклмнпрстфхцчшщ]$/i.test(locality)) cityIn = locality + 'е';
+
+    let title = 'Купить ' + subject;
+    if (features) title += features;
+    const tail = [place, street].filter(Boolean).join(', ');
+    if (tail && locality) title += ' в ' + tail + ', ' + locality;
+    else if (cityIn) title += ' в ' + cityIn;
+    else if (tail) title += ' в ' + tail;
+    title += ' — цена, фото | Ksenia Homes';
+    form.seo_title = title;
+};
 const submit = () => {
     submitting.value = true; errors.value = {}; localErrors.value = {};
     if (!existingImages.value.some(i=>i.is_main) && form.images_settings.length && !form.images_settings.some(s=>s.is_main)) form.images_settings[0].is_main = true;
@@ -221,7 +303,15 @@ const submit = () => {
             <form @submit.prevent="submit" enctype="multipart/form-data">
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">Название *</label><input id="title" v-model="form.title" type="text" required class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('title')" /></div>
-                    <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">SEO-заголовок <span class="ml-1 text-xs font-normal text-brand-muted">(необязательно, генерируется автоматически)</span></label><input id="seo_title" v-model="form.seo_title" type="text" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('seo_title')" /></div>
+                                        <div class="col-span-2">
+                        <div class="flex items-center justify-between gap-3">
+                            <label class="block text-sm font-medium text-brand-ink">SEO-заголовок <span class="ml-1 text-xs font-normal text-brand-muted">(необязательно, генерируется автоматически)</span></label>
+                            <button type="button" class="text-sm font-medium text-brand-primary hover:underline" @click="generateSeoTitle">Сгенерировать</button>
+                        </div>
+                        <input id="seo_title" v-model="form.seo_title" type="text" maxlength="255" class="site-input mt-1" placeholder="Купить дом 100 м² в поселке Родники, Калининграде — цена, фото | Ksenia Homes" />
+                        <p class="mt-1 text-xs text-brand-muted">Первые 2 удобства сильнее влияют на SEO и сниппет.</p>
+                        <InputError class="mt-2" :message="errorFor('seo_title')" />
+                    </div>
                     <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">Описание</label><textarea id="description" v-model="form.description" rows="4" class="site-input mt-1"></textarea><InputError class="mt-2" :message="errorFor('description')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Цена *</label><input id="price" v-model="form.price" type="number" required min="0" step="0.01" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('price')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Валюта</label><select id="currency" v-model="form.currency" class="site-input mt-1"><option value="₽">₽</option><option value="$">$</option><option value="€">€</option></select></div>
@@ -237,7 +327,7 @@ const submit = () => {
                     <div><label class="block text-sm font-medium text-brand-ink">Тип *</label><select id="type" v-model="form.type" required class="site-input mt-1"><option value="">Выберите тип</option><option v-for="type in props.types" :key="type" :value="type">{{ type }}</option></select></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Статус *</label><select id="status" v-model="form.status" required class="site-input mt-1"><option v-for="status in props.statuses" :key="status" :value="status">{{ status }}</option></select></div>
                     <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">Удобства</label><input id="amenities" type="text" :value="amenitiesInput" @input="checkFormating" class="site-input mt-1" /><FieldHint :show="amenitiesInput.length > 0">Удобства через запятую.</FieldHint><InputError class="mt-2" :message="errorFor('amenities')" /></div>
-                    <div class="col-span-2 flex flex-wrap gap-6"><label class="flex items-center"><input id="is_featured" v-model="form.is_featured" type="checkbox" class="rounded border-brand-line text-brand" /><span class="ml-2 text-sm text-brand-ink">Избранное</span></label><label class="flex items-center"><input id="is_active" v-model="form.is_active" type="checkbox" class="rounded border-brand-line text-brand" /><span class="ml-2 text-sm text-brand-ink">Активно</span></label></div>
+                    <div class="col-span-2 flex flex-wrap gap-6"><label class="flex items-center"><input id="is_featured" v-model="form.is_featured" type="checkbox" class="rounded border-brand-line text-brand" /><span class="ml-2 text-sm text-brand-ink">Избранное</span></label></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Дата публикации</label><input id="published_at" v-model="form.published_at" type="date" class="site-input mt-1" /></div>
 
                     <div class="col-span-2 rounded-2xl border border-brand-line p-4">

@@ -23,8 +23,9 @@ const formatPrice = (price) => {
 
 const getStatusBadge = (status) => {
     const statusMap = {
-        'Продается': 'bg-brand-teal/20 text-brand-forest',
-        'Продано': 'bg-red-100 text-red-700'
+        'Опубликован': 'bg-brand-teal/20 text-brand-forest',
+        'Скрыт': 'bg-brand-sand text-brand-muted',
+        'Продан': 'bg-red-100 text-red-700',
     };
     return statusMap[status] || 'bg-brand-sand text-brand-ink';
 };
@@ -73,22 +74,26 @@ const closeMenu = () => {
         </div>
 
         <!-- Статистика -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 mb-4 sm:mb-6">
             <div class="site-card p-3 sm:p-4">
                 <p class="text-[10px] sm:text-sm text-brand-muted">Всего</p>
                 <p class="text-lg sm:text-2xl font-bold">{{ statistics?.total || 0 }}</p>
             </div>
             <div class="site-card p-3 sm:p-4">
-                <p class="text-[10px] sm:text-sm text-brand-muted">Активных</p>
+                <p class="text-[10px] sm:text-sm text-brand-muted">Опубликованы</p>
                 <p class="text-lg sm:text-2xl font-bold text-brand-forest">{{ statistics?.active || 0 }}</p>
+            </div>
+            <div class="site-card p-3 sm:p-4">
+                <p class="text-[10px] sm:text-sm text-brand-muted">Скрыты</p>
+                <p class="text-lg sm:text-2xl font-bold text-brand-muted">{{ statistics?.hidden || 0 }}</p>
+            </div>
+            <div class="site-card p-3 sm:p-4">
+                <p class="text-[10px] sm:text-sm text-brand-muted">Проданы</p>
+                <p class="text-lg sm:text-2xl font-bold text-red-600">{{ statistics?.sold || 0 }}</p>
             </div>
             <div class="site-card p-3 sm:p-4">
                 <p class="text-[10px] sm:text-sm text-brand-muted">В избранном</p>
                 <p class="text-lg sm:text-2xl font-bold text-brand-gold-dark">{{ statistics?.featured || 0 }}</p>
-            </div>
-            <div class="site-card p-3 sm:p-4">
-                <p class="text-[10px] sm:text-sm text-brand-muted">Типов</p>
-                <p class="text-lg sm:text-2xl font-bold">{{ statistics?.types?.length || 0 }}</p>
             </div>
         </div>
 

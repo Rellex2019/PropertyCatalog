@@ -24,6 +24,10 @@ class ImageHelper
             return preg_replace('#^https?://[^/]+(?=/storage/)#i', '', $path) ?? $path;
         }
 
+        if (preg_match('#^/storage/(https?://.+)$#i', $path, $m)) {
+            return $m[1];
+        }
+
         if (preg_match('#^https?://#i', $path)) {
             return $path;
         }

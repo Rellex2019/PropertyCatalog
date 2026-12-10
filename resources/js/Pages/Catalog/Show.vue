@@ -117,9 +117,9 @@ const propertySchema = computed(() => ({
         price: props.property.price,
         priceCurrency: 'RUB',
         availability:
-            props.property.status === 'Продано'
-                ? 'https://schema.org/OutOfStock'
-                : 'https://schema.org/InStock',
+            props.property.status === 'Опубликован'
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
         url: props.propertyUrl,
     },
     additionalProperty: [
@@ -308,8 +308,9 @@ const amenities = computed(() => {
 // Метка статуса
 const statusClass = computed(() => {
     const statusMap = {
-        'Продается': 'bg-brand-teal',
-        'Продано': 'bg-red-500',
+        'Опубликован': 'bg-brand-teal',
+        'Скрыт': 'bg-brand-muted',
+        'Продан': 'bg-red-500',
     };
     return statusMap[props.property.status] || 'bg-brand-soft';
 });

@@ -38,7 +38,6 @@ class Property extends Model
         'status',
         'amenities',
         'is_featured',
-        'is_active',
         'published_at',
     ];
 
@@ -49,7 +48,6 @@ class Property extends Model
         'land_area' => 'decimal:2',
         'amenities' => 'array',
         'is_featured' => 'boolean',
-        'is_active' => 'boolean',
         'published_at' => 'datetime',
     ];
 
@@ -101,7 +99,7 @@ class Property extends Model
         $address = is_array($property) ? ($property['address'] ?? '') : ($property->address ?? '');
         $status = is_array($property) ? ($property['status'] ?? '') : ($property->status ?? '');
 
-        $action = $status === 'Аренда' ? 'Аренда' : 'Продажа';
+        $action = 'Купить';
         $subject = self::seoSubject($type, $rooms, $area);
         $location = self::seoLocation($city, $region, $address);
 
@@ -253,9 +251,9 @@ class Property extends Model
         return $images->map(fn (PropertyImage $img) => $img->toArray())->values()->all();
     }
 
-    public function scopeActive($query)
+    public function scopePublished($query)
     {
-        return $query->where('is_active', true);
+        return $query->where('status', 'Опубликован');
     }
 
     public function scopeFeatured($query)

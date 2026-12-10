@@ -46,8 +46,12 @@ class PropertyIssueScanner
             $issues[] = $this->issue('missing_address', self::WARNING, 'Нет адреса', 'У объекта не заполнен адрес.');
         }
 
-        if (! $property->is_active) {
-            $issues[] = $this->issue('inactive', self::WARNING, 'Объект не активен', 'Объект скрыт из каталога (не активен).');
+        if ((string) $property->status === 'Скрыт') {
+            $issues[] = $this->issue('hidden', self::WARNING, 'Объект скрыт', 'Объект скрыт и не показывается на сайте.');
+        }
+
+        if ((string) $property->status === 'Продан') {
+            $issues[] = $this->issue('sold', self::WARNING, 'Объект продан', 'Объект отмечен как проданный и не показывается на сайте.');
         }
 
         return $issues;

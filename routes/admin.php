@@ -15,7 +15,6 @@ Route::middleware(['auth', 'role:manager,admin,main_admin'])->prefix('admin')->n
 
     // Управление недвижимостью
     Route::resource('properties', AdminPropertyController::class)->except(['show']);
-    Route::patch('properties/{property}/toggle-active', [AdminPropertyController::class, 'toggleActive'])->name('properties.toggle-active');
     Route::patch('properties/{property}/toggle-featured', [AdminPropertyController::class, 'toggleFeatured'])->name('properties.toggle-featured');
 
     // Проблемы объектов

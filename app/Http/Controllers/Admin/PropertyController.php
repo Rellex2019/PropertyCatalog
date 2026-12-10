@@ -17,7 +17,7 @@ use Inertia\Response;
 
 class PropertyController extends Controller
 {
-    private const STATUSES = ['Продажа', 'Аренда'];
+    private const STATUSES = ['Опубликован', 'Скрыт', 'Продан'];
 
     private const TYPES = ['Квартира', 'Апартаменты', 'Дом', 'Таунхаус', 'Коммерческая', 'Земельный участок', 'Гараж/паркинг'];
 
@@ -50,7 +50,9 @@ class PropertyController extends Controller
 
         $statistics = [
             'total' => Property::count(),
-            'active' => Property::where('is_active', true)->count(),
+            'active' => Property::where('status', 'Опубликован')->count(),
+            'hidden' => Property::where('status', 'Скрыт')->count(),
+            'sold' => Property::where('status', 'Продан')->count(),
             'featured' => Property::where('is_featured', true)->count(),
             'types' => Property::select('type')->distinct()->pluck('type'),
             'statuses' => self::STATUSES,
@@ -268,18 +270,6 @@ class PropertyController extends Controller
         return redirect()->route('admin.properties.index')->with('success', 'Объект успешно удалён!');
     }
 
-    public function toggleActive(Property $property)
-    {
-        $property->update([
-            'is_active' => ! $property->is_active,
-            'published_at' => $property->is_active ? null : now(),
-        ]);
-
-        $status = $property->is_active ? 'опубликован' : 'снят с публикации';
-
-        return back()->with('success', "Объект успешно {$status}!");
-    }
-
     public function toggleFeatured(Property $property)
     {
         $property->update([
@@ -353,7 +343,6 @@ class PropertyController extends Controller
             'delete_image_ids.*' => 'integer',
             'amenities' => 'nullable|array',
             'is_featured' => 'boolean',
-            'is_active' => 'boolean',
             'published_at' => 'nullable|date',
         ]);
 

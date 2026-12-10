@@ -100,7 +100,7 @@ const frameWrapStyle = (p) => {
                 <span class="site-badge absolute left-4 top-4 z-20 bg-brand text-white">
                     {{ property.type }}
                 </span>
-                <span class="site-badge site-badge--neutral absolute right-4 top-4 z-20">
+                <span :class="['site-badge absolute right-4 top-4 z-20', property.status === 'Продан' ? 'bg-red-100 text-red-700' : property.status === 'Скрыт' ? 'bg-brand-sand text-brand-muted' : 'site-badge--neutral']">
                     {{ property.status }}
                 </span>
                 <span
