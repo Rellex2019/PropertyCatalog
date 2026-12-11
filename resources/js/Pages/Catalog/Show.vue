@@ -688,7 +688,7 @@ const roomsLabel = computed(() => {
                         </div>
 
                         <div v-if="hasContacts" class="mt-5 rounded-2xl border border-brand-line bg-brand-cream/60 p-4 sm:p-5 dark:border-white/10 dark:bg-white/5">
-                            <h2 class="text-base sm:text-lg font-semibold text-brand">Контакты для связи</h2>
+                            <h2 class="text-base sm:text-lg font-semibold text-brand">Получить консультацию</h2>
                             <div class="mt-3 space-y-2 text-sm sm:text-base text-brand">
                                 <a v-if="contactPhone" :href="contactPhoneHref" class="flex items-center gap-2 hover:text-brand-gold-dark dark:hover:text-brand-gold-light">
                                     <span class="text-brand-muted">Телефон:</span>
