@@ -321,7 +321,10 @@ const homeSchema = computed(() => ({
                         </div>
                         <div class="p-6">
                             <div class="flex items-start justify-between gap-4">
-                                <h3 class="text-lg font-semibold leading-snug text-brand-ink group-hover:text-brand-gold-dark">{{ property.title }}</h3>
+                                <div>
+                                    <p class="mb-1 text-xs font-semibold text-brand-muted">№ {{ property.listing_number || (property.id * 11) }}</p>
+                                    <h3 class="text-lg font-semibold leading-snug text-brand-ink group-hover:text-brand-gold-dark">{{ property.title }}</h3>
+                                </div>
                                 <span v-if="property.is_featured" class="rounded-full bg-brand-gold-light/20 px-2.5 py-1 text-xs font-semibold text-brand-gold-dark">★</span>
                             </div>
                             <p class="mt-2 text-sm text-brand-soft">{{ property.city }}<template v-if="property.region && property.region !== property.city">, {{ property.region }}</template>, {{ property.address }}</p>

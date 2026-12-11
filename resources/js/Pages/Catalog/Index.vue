@@ -89,12 +89,19 @@ const filteredProperties = computed(() => {
     let result = props.properties;
 
     if (filters.value.search) {
-        const search = filters.value.search.toLowerCase();
-        result = result.filter(p =>
-            p.title.toLowerCase().includes(search) ||
-            p.address.toLowerCase().includes(search) ||
-            (p.city || '').toLowerCase().includes(search)
-        );
+        const raw = String(filters.value.search || '').trim();
+        const search = raw.toLowerCase();
+        const numCandidate = raw.replace(/^[^0-9]+|[^0-9]+$/g, '');
+        const isNumberQuery = /^\d+$/.test(numCandidate);
+        const listingId = isNumberQuery ? (Number(numCandidate) % 11 === 0 ? Number(numCandidate) / 11 : Number(numCandidate)) : null;
+        result = result.filter(p => {
+            const byText =
+                (p.title || '').toLowerCase().includes(search) ||
+                (p.address || '').toLowerCase().includes(search) ||
+                (p.city || '').toLowerCase().includes(search);
+            const byNumber = listingId ? Number(p.id) === listingId : false;
+            return byText || byNumber;
+        });
     }
 
     if (filters.value.type !== 'all') {

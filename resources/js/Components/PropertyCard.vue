@@ -112,6 +112,9 @@ const frameWrapStyle = (p) => {
             </div>
 
             <div :class="wide ? 'flex flex-1 flex-col p-5 sm:p-6' : 'p-6'">
+                <div class="mb-2 flex items-center justify-between gap-3">
+                    <span class="text-xs font-semibold text-brand-muted">№ {{ property.listing_number || (property.id * 11) }}</span>
+                </div>
                 <h3 :class="wide ? 'text-xl font-semibold leading-snug text-brand transition hover:text-brand-gold-dark sm:text-2xl' : 'text-lg font-semibold leading-snug text-brand transition hover:text-brand-gold-dark'">
                     {{ property.title }}
                 </h3>

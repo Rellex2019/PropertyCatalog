@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
                                 id="filter-search"
                                 v-model="filters.search"
                                 type="text"
-                                placeholder="Название или адрес"
+                                placeholder="Название, адрес или № объекта"
                                 class="site-input pl-12"
                             />
                         </div>

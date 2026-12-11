@@ -135,11 +135,22 @@ class PropertyController extends Controller
             $query = Property::published()->with('images');
 
             if ($request->filled('search')) {
-                $search = $request->string('search')->toString();
+                $search = trim($request->string('search')->toString());
                 $query->where(function ($query) use ($search) {
                     $query->where('title', 'like', "%{$search}%")
                         ->orWhere('address', 'like', "%{$search}%")
                         ->orWhere('city', 'like', "%{$search}%");
+
+                    $numCandidate = preg_replace('/^[^0-9]+|[^0-9]+$/u', '', $search);
+                    if ($numCandidate !== '' && preg_match('/^\d+$/', $numCandidate)) {
+                        $number = (int) $numCandidate;
+                        if ($number > 0 && $number % 11 === 0) {
+                            $query->orWhere('id', intdiv($number, 11));
+                        }
+                        if ($number > 0) {
+                            $query->orWhere('id', $number);
+                        }
+                    }
                 });
             }
 

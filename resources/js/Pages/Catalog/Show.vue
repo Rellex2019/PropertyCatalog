@@ -623,6 +623,9 @@ const roomsLabel = computed(() => {
 
                     <!-- Правая колонка - Информация -->
                     <div class="self-start">
+                        <div class="mb-2 flex items-center gap-2">
+                            <span class="inline-flex rounded-full bg-brand-sand px-3 py-1 text-xs font-semibold text-brand-muted ring-1 ring-brand-line">№ {{ property.listing_number || (property.id * 11) }}</span>
+                        </div>
                         <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold text-brand mb-1 sm:mb-2">
                             {{ property.title }}
                         </h1>

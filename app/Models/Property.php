@@ -224,6 +224,7 @@ class Property extends Model
         $data['image'] = $main['image'] ?? null;
         $data['thumbnail'] = $main['thumbnail'] ?? $data['image'];
         $data['preview'] = $main['preview'] ?? $data['image'];
+        $data['listing_number'] = $this->id ? ((int) $this->id * 11) : null;
         $data['image_settings'] = [
             'width' => (int) ($main['width'] ?? 1200),
             'height' => (int) ($main['height'] ?? 800),
