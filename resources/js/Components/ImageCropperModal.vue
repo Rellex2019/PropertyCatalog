@@ -23,7 +23,7 @@ const dragOffset = ref({ x: 0, y: 0 });
 const startFrame = ref(null);
 const startPoint = ref({ x: 0, y: 0 });
 const frame = ref({ x: 0, y: 0, w: 120, h: 90, ox: 0, oy: 0, dw: 0, dh: 0, maxX: 0, maxY: 0 });
-const aspect = ref('ratio');
+const aspect = ref('free');
 
 const parsePos = (val) => {
     const m = String(val || '50% 50%').match(/([\d.]+)%\s+([\d.]+)%/);
@@ -83,7 +83,12 @@ const clampFrame = () => {
 };
 
 const onImgLoad = () => layout();
-watch(() => [props.show, props.src, props.initialWidth, props.initialHeight], () => { if (props.show) setTimeout(layout, 30); });
+watch(() => [props.show, props.src, props.initialWidth, props.initialHeight], () => {
+    if (props.show) {
+        aspect.value = 'free';
+        setTimeout(layout, 30);
+    }
+});
 
 const point = (e) => {
     const r = box.value.getBoundingClientRect();
@@ -206,7 +211,7 @@ const apply = () => emit('apply', { object_position: objectPosition.value, width
 </script>
 
 <template>
-    <div v-if="show" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" @click.self="$emit('close')">
+    <div v-if="show" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" @mousedown.self="$emit('close')">
         <div class="w-full max-w-5xl rounded-2xl bg-white p-4 shadow-2xl">
             <div class="mb-3 flex items-center justify-between gap-4">
                 <h3 class="text-lg font-semibold text-brand">{{ title }}</h3>

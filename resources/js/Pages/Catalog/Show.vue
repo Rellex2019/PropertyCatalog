@@ -26,6 +26,117 @@ const currentSlideIndex = ref(0);
 const isTransitioning = ref(false);
 const showCatalogButton = ref(false);
 
+const lightboxOpen = ref(false);
+const lightboxImageRef = ref(null);
+const lightboxLens = ref({ visible: false, left: 0, top: 0, bgX: 0, bgY: 0, bgW: 0, bgH: 0 });
+const lensSize = 260;
+const zoomFactor = 1.6;
+const lensOffset = 8;
+const lbScale = ref(1);
+const lbPan = ref({ x: 0, y: 0 });
+const lbGesturing = ref(false);
+let lbPinchStartDist = 0;
+let lbPinchStartScale = 1;
+let lbSwipeStart = null;
+let lbLastTap = 0;
+const clampScale = (v) => Math.min(4, Math.max(1, v));
+const resetLightboxZoom = () => { lbScale.value = 1; lbPan.value = { x: 0, y: 0 }; lbSwipeStart = null; lbPinchStartDist = 0; lbGesturing.value = false; };
+const updateLightboxLens = (e) => {
+    if (e.pointerType === 'touch' || String(e.type || '').startsWith('touch')) return;
+    const img = lightboxImageRef.value;
+    if (!img) return;
+    const rect = img.getBoundingClientRect();
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (clientX == null || clientY == null) return;
+    const x = Math.min(rect.width, Math.max(0, clientX - rect.left));
+    const y = Math.min(rect.height, Math.max(0, clientY - rect.top));
+    const bgW = rect.width * zoomFactor;
+    const bgH = rect.height * zoomFactor;
+    const bgX = (x * zoomFactor) - (lensSize / 2);
+    const bgY = (y * zoomFactor) - (lensSize / 2);
+    const left = x - lensSize - lensOffset;
+    const top = y + lensOffset;
+    lightboxLens.value = { visible: true, left, top, bgX, bgY, bgW, bgH };
+};
+const hideLightboxLens = () => { lightboxLens.value.visible = false; };
+const openLightbox = () => {
+    lightboxOpen.value = true;
+    hideLightboxLens();
+    resetLightboxZoom();
+    stopAutoplay();
+};
+const closeLightbox = () => {
+    lightboxOpen.value = false;
+    hideLightboxLens();
+    resetLightboxZoom();
+    startAutoplay();
+};
+const onLightboxKey = (e) => {
+    if (!lightboxOpen.value) return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowRight') { nextSlide(); hideLightboxLens(); resetLightboxZoom(); }
+    if (e.key === 'ArrowLeft') { prevSlide(); hideLightboxLens(); resetLightboxZoom(); }
+};
+const lbTouchStart = (e) => {
+    lbGesturing.value = true;
+    if (e.touches.length === 2) {
+        const [a, b] = e.touches;
+        lbPinchStartDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        lbPinchStartScale = lbScale.value;
+        lbSwipeStart = null;
+        return;
+    }
+    const t = e.touches[0];
+    lbSwipeStart = { x: t.clientX, y: t.clientY, panX: lbPan.value.x, panY: lbPan.value.y, moved: false };
+};
+const lbTouchMove = (e) => {
+    if (!lightboxOpen.value) return;
+    if (e.touches.length === 2) {
+        e.preventDefault();
+        const [a, b] = e.touches;
+        const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        if (lbPinchStartDist) lbScale.value = clampScale(lbPinchStartScale * (dist / lbPinchStartDist));
+        if (lbScale.value === 1) lbPan.value = { x: 0, y: 0 };
+        return;
+    }
+    if (!lbSwipeStart || !e.touches[0]) return;
+    const t = e.touches[0];
+    const dx = t.clientX - lbSwipeStart.x;
+    const dy = t.clientY - lbSwipeStart.y;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) lbSwipeStart.moved = true;
+    if (lbScale.value > 1) {
+        e.preventDefault();
+        lbPan.value = { x: lbSwipeStart.panX + dx, y: lbSwipeStart.panY + dy };
+    } else if (Math.abs(dx) > Math.abs(dy)) {
+        e.preventDefault();
+    }
+};
+const lbTouchEnd = (e) => {
+    if (e.touches.length > 0) return;
+    lbGesturing.value = false;
+    const now = Date.now();
+    if (!lbSwipeStart) { lbPinchStartDist = 0; return; }
+    const dx = (e.changedTouches[0]?.clientX ?? lbSwipeStart.x) - lbSwipeStart.x;
+    const dy = (e.changedTouches[0]?.clientY ?? lbSwipeStart.y) - lbSwipeStart.y;
+    const tap = !lbSwipeStart.moved && Math.abs(dx) < 8 && Math.abs(dy) < 8;
+    if (tap) {
+        if (now - lbLastTap < 300) {
+            lbScale.value = lbScale.value > 1 ? 1 : 2;
+            if (lbScale.value === 1) lbPan.value = { x: 0, y: 0 };
+            lbLastTap = 0;
+        } else {
+            lbLastTap = now;
+        }
+    } else if (lbScale.value === 1 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) nextSlide(); else prevSlide();
+        resetLightboxZoom();
+    }
+    if (lbScale.value === 1) lbPan.value = { x: 0, y: 0 };
+    lbSwipeStart = null;
+    lbPinchStartDist = 0;
+};
+
 const page = usePage();
 const contactPhone = computed(() => page.props.legal?.contact_phone || page.props.legal?.operator_phone || '');
 const contactEmail = computed(() => page.props.legal?.contact_email || page.props.legal?.operator_email || '');
@@ -229,12 +340,14 @@ const handleScroll = () => {
 onMounted(() => {
     startAutoplay();
     window.addEventListener('scroll', handleScroll);
+    window.addEventListener('keydown', onLightboxKey);
     handleScroll();
 });
 
 onBeforeUnmount(() => {
     stopAutoplay();
     window.removeEventListener('scroll', handleScroll);
+    window.removeEventListener('keydown', onLightboxKey);
 });
 
 // Генерация QR-кода
@@ -371,7 +484,7 @@ const roomsLabel = computed(() => {
             <!-- Плавающая кнопка "Каталог" -->
             <div 
                 v-if="showCatalogButton"
-                class="fixed top-4 left-4 z-50 transition-all duration-300 transform"
+                class="fixed top-24 left-4 z-50 transition-all duration-300 transform sm:top-32"
                 :class="showCatalogButton ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'"
             >
                 <Link
@@ -393,7 +506,7 @@ const roomsLabel = computed(() => {
                         <div class="relative h-[400px] overflow-hidden rounded-3xl bg-brand-sand/50">
                             <img :src="currentImage.preview || currentImage.image" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 h-full w-full scale-125 object-cover blur-2xl brightness-[0.92] saturate-150" />
                             <div class="absolute inset-0 z-[1] flex items-center justify-center" style="container-type:size">
-                                <div class="relative overflow-hidden" :style="showFrameStyle(currentImage)">
+                                <button type="button" class="relative overflow-hidden cursor-zoom-in focus:outline-none" :style="showFrameStyle(currentImage)" @click="openLightbox" aria-label="Открыть фото">
                                     <img 
                                         :src="currentImage.preview || currentImage.image" 
                                         :alt="`${property.title} - ${property.type}`"
@@ -403,7 +516,7 @@ const roomsLabel = computed(() => {
                                         fetchpriority="high"
                                         decoding="async"
                                     />
-                                </div>
+                                </button>
                             </div>
                             
                             <div v-if="showNavigation" class="absolute bottom-3 sm:bottom-4 right-3 sm:right-4 z-20 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white sm:px-3 sm:py-1 sm:text-xs dark:bg-black/80 dark:text-gray-100 dark:ring-1 dark:ring-white/10">
@@ -433,10 +546,10 @@ const roomsLabel = computed(() => {
                                 @click="prevSlide"
                                 @mouseenter="stopAutoplay"
                                 @mouseleave="startAutoplay"
-                                class="absolute left-2 sm:left-3 top-1/2 z-30 -translate-y-1/2 bg-surface-overlay/90 hover:bg-surface-elevated text-brand p-2 sm:p-2.5 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none"
+                                class="absolute left-2 sm:left-3 top-1/2 z-30 -translate-y-1/2 rounded-md bg-black/35 px-2.5 py-5 sm:px-3 sm:py-6 text-white shadow-lg transition-all hover:bg-black/55 focus:outline-none"
                                 aria-label="Предыдущее фото"
                             >
-                                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="h-7 w-7 sm:h-8 sm:w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
                                 </svg>
                             </button>
@@ -446,10 +559,10 @@ const roomsLabel = computed(() => {
                                 @click="nextSlide"
                                 @mouseenter="stopAutoplay"
                                 @mouseleave="startAutoplay"
-                                class="absolute right-2 sm:right-3 top-1/2 z-30 -translate-y-1/2 bg-surface-overlay/90 hover:bg-surface-elevated text-brand p-2 sm:p-2.5 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none"
+                                class="absolute right-2 sm:right-3 top-1/2 z-30 -translate-y-1/2 rounded-md bg-black/35 px-2.5 py-5 sm:px-3 sm:py-6 text-white shadow-lg transition-all hover:bg-black/55 focus:outline-none"
                                 aria-label="Следующее фото"
                             >
-                                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="h-7 w-7 sm:h-8 sm:w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                                 </svg>
                             </button>
@@ -473,6 +586,7 @@ const roomsLabel = computed(() => {
                             />
                         </div>
 
+                        <!-- Миниатюры -->
                         <!-- Миниатюры -->
                         <div v-if="showNavigation" class="flex gap-1.5 sm:gap-2 mt-2 sm:mt-3 overflow-x-auto pb-2">
                             <button
@@ -661,6 +775,49 @@ const roomsLabel = computed(() => {
         </div>
     </div>
 </div>
+
+        <div v-if="lightboxOpen" class="fixed inset-0 z-[120] bg-black/95 p-3 sm:p-6" @mousedown.self="closeLightbox">
+            <button type="button" class="absolute right-3 top-3 z-40 rounded-full bg-black/70 px-4 py-2 text-lg text-white ring-1 ring-white/20 hover:bg-black/85" style="top: max(0.75rem, env(safe-area-inset-top)); right: max(0.75rem, env(safe-area-inset-right));" @click="closeLightbox" aria-label="Закрыть">✕</button>
+            <div class="flex h-full w-full items-center justify-center overflow-hidden touch-none" @mousedown.self="closeLightbox" @touchstart="lbTouchStart" @touchmove="lbTouchMove" @touchend="lbTouchEnd" @touchcancel="lbTouchEnd">
+                <div class="relative inline-block max-h-full max-w-full" @mouseleave="hideLightboxLens">
+                    <button v-if="showNavigation" type="button" class="absolute left-2 sm:left-3 top-1/2 z-30 -translate-y-1/2 rounded-md bg-black/45 px-3 py-6 sm:px-3.5 sm:py-7 text-white shadow-lg ring-1 ring-white/15 transition-all hover:bg-black/65 focus:outline-none" @click.stop="prevSlide(); hideLightboxLens(); resetLightboxZoom()" aria-label="Предыдущее фото">
+                        <svg class="h-7 w-7 sm:h-8 sm:w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+                    <img
+                        ref="lightboxImageRef"
+                        :src="currentImage.image || currentImage.preview"
+                        :alt="property.title"
+                        class="max-h-[85vh] max-w-full select-none rounded-lg object-contain md:cursor-crosshair"
+                        :style="{ transform: `translate(${lbPan.x}px, ${lbPan.y}px) scale(${lbScale})`, transition: lbGesturing ? 'none' : 'transform 0.18s ease-out', transformOrigin: 'center center', touchAction: 'none', willChange: 'transform' }"
+                        draggable="false"
+                        @mousemove="updateLightboxLens"
+                        @mouseenter="updateLightboxLens"
+                    />
+                    <div
+                        v-if="lightboxLens.visible && lbScale === 1"
+                        class="pointer-events-none absolute z-20 hidden rounded-xl border-2 border-white/90 bg-white shadow-2xl md:block"
+                        :style="{
+                            width: lensSize + 'px',
+                            height: lensSize + 'px',
+                            left: lightboxLens.left + 'px',
+                            top: lightboxLens.top + 'px',
+                            backgroundImage: `url(${currentImage.image || currentImage.preview})`,
+                            backgroundRepeat: 'no-repeat',
+                            backgroundSize: lightboxLens.bgW + 'px ' + lightboxLens.bgH + 'px',
+                            backgroundPosition: (-lightboxLens.bgX) + 'px ' + (-lightboxLens.bgY) + 'px',
+                        }"
+                    ></div>
+                    <button v-if="showNavigation" type="button" class="absolute right-2 sm:right-3 top-1/2 z-30 -translate-y-1/2 rounded-md bg-black/45 px-3 py-6 sm:px-3.5 sm:py-7 text-white shadow-lg ring-1 ring-white/15 transition-all hover:bg-black/65 focus:outline-none" @click.stop="nextSlide(); hideLightboxLens(); resetLightboxZoom()" aria-label="Следующее фото">
+                        <svg class="h-7 w-7 sm:h-8 sm:w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="absolute bottom-4 left-1/2 z-30 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-xs text-white">{{ currentSlideIndex + 1 }} / {{ totalImages }}</div>
+        </div>
 </template>
 
 <style scoped>

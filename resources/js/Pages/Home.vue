@@ -313,7 +313,7 @@ const homeSchema = computed(() => ({
                                 @error="handleImageError"
                             />
                             <span class="site-badge site-badge--neutral absolute left-4 top-4">
-                                {{ property.status }}
+                                {{ property.type }}
                             </span>
                             <span class="absolute right-4 top-4 rounded-full bg-brand/90 px-3 py-1 text-xs font-semibold text-white">
                                 {{ property.status }}

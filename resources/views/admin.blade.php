@@ -7,6 +7,7 @@
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta name="theme-color" content="">
         <meta name="description" content="Ksenia Homes — каталог квартир, домов и коммерческой недвижимости. Найдите объект под ваш бюджет.">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <script>
             (() => {
