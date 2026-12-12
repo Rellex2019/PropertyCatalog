@@ -3,6 +3,9 @@ services:
     build: .
     image: property-catalog:local
     container_name: property-catalog
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       APP_NAME: "${APP_NAME:-Ksenia Homes}"
       APP_ENV: "${APP_ENV:-production}"
@@ -10,15 +13,37 @@ services:
       APP_URL: "${APP_URL:-https://ksenia.homes}"
       ASSET_URL: "${ASSET_URL:-https://ksenia.homes}"
       MAIL_FROM_ADDRESS: "${MAIL_FROM_ADDRESS:-ms.thekirz@gmail.com}"
-      LEGAL_OPERATOR_NAME: "${LEGAL_OPERATOR_NAME:-ИП Зятчина Ксения Николаевна}"
+      LEGAL_OPERATOR_NAME: "${LEGAL_OPERATOR_NAME:-ИП Лаврентьева Ксения Павловна}"
       LEGAL_OPERATOR_INN: "${LEGAL_OPERATOR_INN:-300601217920}"
       LEGAL_OPERATOR_OGRNIP: "${LEGAL_OPERATOR_OGRNIP:-323300000027323}"
       LEGAL_OPERATOR_EMAIL: "${LEGAL_OPERATOR_EMAIL:-ms.thekirz@gmail.com}"
-      PHP_CLI_SERVER_WORKERS: "${PHP_CLI_SERVER_WORKERS:-4}"
-      DB_DATABASE: /var/lib/propertycatalog/database.sqlite
+      # ВРЕМЕННО (VPS 1 ГБ RAM): мало воркеров, чтобы не словить OOM (воркеры * memory_limit + Postgres + Caddy + SSR).
+      # На более мощном сервере: поднять PHP_CLI_SERVER_WORKERS (например 4-8) и memory_limit в Dockerfile.
+      PHP_CLI_SERVER_WORKERS: "${PHP_CLI_SERVER_WORKERS:-2}"
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: "${DB_DATABASE:-property_catalog}"
+      DB_USERNAME: "${DB_USERNAME:-property_catalog}"
+      DB_PASSWORD: "${DB_PASSWORD:-property_catalog}"
     volumes:
-      - propertycatalog-db:/var/lib/propertycatalog
       - propertycatalog-storage:/var/www/html/storage
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: property-catalog-postgres
+    environment:
+      POSTGRES_DB: "${DB_DATABASE:-property_catalog}"
+      POSTGRES_USER: "${DB_USERNAME:-property_catalog}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:-property_catalog}"
+    volumes:
+      - propertycatalog-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-property_catalog} -d ${DB_DATABASE:-property_catalog}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
 
   caddy:
@@ -41,7 +66,7 @@ services:
       - caddy-config:/config
 
 volumes:
-  propertycatalog-db:
+  propertycatalog-postgres:
   propertycatalog-storage:
   caddy-data:
   caddy-config:
