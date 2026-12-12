@@ -6,6 +6,7 @@ use App\Helpers\ImageHelper;
 use App\Helpers\ImageVariantHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Property;
+use App\Models\PropertyGroup;
 use App\Models\PropertyImage;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -23,7 +24,7 @@ class PropertyController extends Controller
 
     public function index(Request $request): Response
     {
-        $query = Property::query()->with(['images']);
+        $query = Property::query()->with(['images', 'groups']);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -40,6 +41,17 @@ class PropertyController extends Controller
 
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
+        }
+
+        if ($request->filled('group') && $request->group !== 'all') {
+            $group = $request->group;
+            $query->whereHas('groups', function ($q) use ($group) {
+                if (is_numeric($group)) {
+                    $q->where('property_groups.id', (int) $group);
+                } else {
+                    $q->where('property_groups.name', 'like', "%{$group}%");
+                }
+            });
         }
 
         $sortField = $request->sort_field ?? 'created_at';
@@ -61,7 +73,8 @@ class PropertyController extends Controller
         return Inertia::render('Admin/Properties/Index', [
             'properties' => $properties,
             'statistics' => $statistics,
-            'filters' => $request->only(['search', 'type', 'status']),
+            'filters' => $request->only(['search', 'type', 'status', 'group']),
+            'groups' => PropertyGroup::orderBy('name')->get(['id', 'name']),
             'sort' => [
                 'field' => $sortField,
                 'direction' => $sortDirection,
@@ -75,6 +88,7 @@ class PropertyController extends Controller
             'types' => self::TYPES,
             'statuses' => self::STATUSES,
             'regions' => config('regions_ru'),
+            'groups' => PropertyGroup::orderBy('name')->get(['id', 'name']),
             'amenitiesList' => [
                 'Балкон', 'Лифт', 'Паркинг', 'Охрана', 'Детская площадка', 'Консьерж', 'Бассейн', 'Терраса',
                 'Wi-Fi', 'Кондиционер', 'Мебель', 'Гараж', 'Сауна', 'Умный дом', 'Камин', 'Панорамный вид',
@@ -91,8 +105,10 @@ class PropertyController extends Controller
 
         $validated['seo_title'] = filled($validated['seo_title'] ?? null) ? trim((string) $validated['seo_title']) : null;
 
-        DB::transaction(function () use ($request, $validated, $imageSettings, $gallerySettings) {
+        $groupIds = $this->validatedGroupIds($request);
+        DB::transaction(function () use ($request, $validated, $imageSettings, $gallerySettings, $groupIds) {
             $property = Property::create($validated);
+            $property->groups()->sync($groupIds);
 
             $sort = 0;
             $mainFingerprint = null;
@@ -134,13 +150,14 @@ class PropertyController extends Controller
 
     public function edit(Property $property): Response
     {
-        $property->load('images');
+        $property->load('images', 'groups');
 
         return Inertia::render('Admin/Properties/Edit', [
             'property' => $property,
             'types' => self::TYPES,
             'statuses' => self::STATUSES,
             'regions' => config('regions_ru'),
+            'groups' => PropertyGroup::orderBy('name')->get(['id', 'name']),
             'amenitiesList' => [
                 'Балкон', 'Лифт', 'Паркинг', 'Охрана', 'Детская площадка', 'Консьерж', 'Бассейн', 'Терраса',
                 'Wi-Fi', 'Кондиционер', 'Мебель', 'Гараж', 'Сауна', 'Умный дом', 'Камин', 'Панорамный вид',
@@ -158,8 +175,10 @@ class PropertyController extends Controller
 
         $validated['seo_title'] = filled($validated['seo_title'] ?? null) ? trim((string) $validated['seo_title']) : null;
 
-        DB::transaction(function () use ($request, $property, $validated, $imageSettings, $gallerySettings, $existingSettings) {
+        $groupIds = $this->validatedGroupIds($request);
+        DB::transaction(function () use ($request, $property, $validated, $imageSettings, $gallerySettings, $existingSettings, $groupIds) {
             $property->update($validated);
+            $property->groups()->sync($groupIds);
             $property->load('images');
 
             // Update settings for existing images (order may include new images later)
@@ -342,6 +361,8 @@ class PropertyController extends Controller
             'delete_image_ids' => 'nullable|array',
             'delete_image_ids.*' => 'integer',
             'amenities' => 'nullable|array',
+            'group_ids' => 'nullable|array',
+            'group_ids.*' => 'integer|exists:property_groups,id',
             'is_featured' => 'boolean',
             'published_at' => 'nullable|date',
         ]);
@@ -353,6 +374,7 @@ class PropertyController extends Controller
             $validated['images_settings'],
             $validated['existing_images'],
             $validated['delete_image_ids'],
+            $validated['group_ids'],
         );
 
         if (isset($validated['amenities'])) {
@@ -494,6 +516,18 @@ class PropertyController extends Controller
         $property->images()->update(['is_main' => false]);
         $first = $images->first();
         $first->update(['is_main' => true]);
+    }
+
+    private function validatedGroupIds(Request $request): array
+    {
+        $ids = $request->input('group_ids', []);
+        if (!is_array($ids)) return [];
+        return collect($ids)
+            ->filter(fn ($id) => is_numeric($id))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     private function normalizeSort(Property $property): void

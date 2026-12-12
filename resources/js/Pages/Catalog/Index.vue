@@ -16,6 +16,10 @@ const props = defineProps({
         type: Number,
         default: 0,
     },
+    groups: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 const catalogDescription = computed(() =>
@@ -57,7 +61,7 @@ const initialFilters = () => {
     };
 };
 
-const filters = ref(initialFilters());
+const filters = ref({ ...initialFilters(), group: new URLSearchParams(page.url.split('?')[1] || '').get('group') || 'all' });
 
 const sortBy = ref('newest');
 
@@ -113,6 +117,11 @@ const filteredProperties = computed(() => {
     }
     if (filters.value.priceMax) {
         result = result.filter(p => p.price <= Number(filters.value.priceMax));
+    }
+
+    if (filters.value.group && filters.value.group !== 'all') {
+        const g = String(filters.value.group);
+        result = result.filter(p => Array.isArray(p.groups) && p.groups.some(x => String(x.id) === g || String(x.name) === g));
     }
 
     if (filters.value.rooms !== 'all') {

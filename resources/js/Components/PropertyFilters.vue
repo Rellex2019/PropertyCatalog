@@ -4,6 +4,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 const props = defineProps({
     filters: Object,
     propertyTypes: Array,
+    groups: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['reset']);
@@ -37,6 +38,11 @@ const roomOptions = [
 ];
 
 const activeCount = computed(() => Object.values(props.filters).filter((value) => value && value !== 'all').length);
+
+const groupOptions = computed(() => [
+    { value: 'all', label: 'Все группы' },
+    ...props.groups.map((g) => ({ value: String(g.id), label: g.name })),
+]);
 
 const activeFilters = computed(() => {
     const items = [];

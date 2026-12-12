@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
@@ -74,6 +75,11 @@ class Property extends Model
     public function mainImage(): HasOne
     {
         return $this->hasOne(PropertyImage::class)->where('is_main', true)->orderBy('sort_order');
+    }
+
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(PropertyGroup::class, 'property_group_property')->withTimestamps();
     }
 
     public function getSlugOptions(): SlugOptions

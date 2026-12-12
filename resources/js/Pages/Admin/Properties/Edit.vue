@@ -14,6 +14,7 @@ const props = defineProps({
     statuses: Array,
     amenitiesList: Array,
     regions: { type: Array, default: () => [] },
+    groups: { type: Array, default: () => [] },
 });
 
 const defaultSettings = () => ({ width: 1200, height: 800, object_position: '50% 50%', frame_x: null, frame_y: null, frame_w: null, frame_h: null, is_main: false });
@@ -57,6 +58,7 @@ const form = useForm({
     images_settings: [],
     is_featured: !!props.property.is_featured,
     amenities: props.property.amenities || [],
+    group_ids: (props.property.groups || []).map(g => g.id),
     published_at: toDate(props.property.published_at) || new Date().toISOString().split('T')[0],
     delete_image_ids: [],
 });
@@ -65,6 +67,51 @@ const submitting = ref(false);
 const errors = ref({});
 const localErrors = ref({});
 const amenitiesInput = ref(Array.isArray(props.property.amenities) ? props.property.amenities.join(', ') : '');
+const groupsLocal = ref([...(props.groups || [])]);
+const newGroupName = ref('');
+const groupBusy = ref(false);
+const groupSearch = ref('');
+const filteredGroups = computed(() => {
+    const q = groupSearch.value.trim().toLowerCase();
+    if (!q) return groupsLocal.value;
+    return groupsLocal.value.filter(g => String(g.name || '').toLowerCase().includes(q));
+});
+
+const createGroup = async () => {
+    const name = newGroupName.value.trim();
+    if (!name || groupBusy.value) return;
+    groupBusy.value = true;
+    try {
+        const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        const res = await fetch(route('admin.property-groups.store'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ name }),
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (data.group) {
+            groupsLocal.value = [...groupsLocal.value.filter(g => g.id !== data.group.id), data.group].sort((a,b)=>String(a.name).localeCompare(String(b.name),'ru'));
+            if (!form.group_ids.includes(data.group.id)) form.group_ids.push(data.group.id);
+            newGroupName.value = '';
+        }
+    } finally { groupBusy.value = false; }
+};
+const deleteGroup = async (group) => {
+    if (!group?.id || groupBusy.value) return;
+    if (!confirm(`Удалить группу "${group.name}"?`)) return;
+    groupBusy.value = true;
+    try {
+        const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        const res = await fetch(route('admin.property-groups.destroy', group.id), {
+            method: 'DELETE',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        if (!res.ok) throw new Error();
+        groupsLocal.value = groupsLocal.value.filter(g => g.id !== group.id);
+        form.group_ids = form.group_ids.filter(id => id !== group.id);
+    } finally { groupBusy.value = false; }
+};
 const imagePreviews = ref([]);
 const cropper = ref({ show: false, type: null, index: -1, src: '', title: '' });
 const galleryOrder = ref(existingImages.value.map((img) => ({ kind: 'existing', id: img.id })));
@@ -267,6 +314,8 @@ const submit = () => {
             form.delete_image_ids.forEach((id, index) => formData.append(`delete_image_ids[${index}]`, String(id)));
         } else if (key === 'amenities') {
             form.amenities.forEach((item, index) => formData.append(`amenities[${index}]`, item));
+        } else if (key === 'group_ids') {
+            (form.group_ids || []).forEach((id, index) => formData.append(`group_ids[${index}]`, String(id)));
         } else if (typeof form[key] === 'boolean') formData.append(key, form[key] ? '1' : '0');
         else formData.append(key, form[key] ?? '');
     });
@@ -326,8 +375,30 @@ const submit = () => {
                     <div><label class="block text-sm font-medium text-brand-ink">Этажей в доме *</label><input id="total_floors" v-model="form.total_floors" type="number" required min="1" class="site-input mt-1" /><InputError class="mt-2" :message="errorFor('total_floors')" /></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Тип *</label><select id="type" v-model="form.type" required class="site-input mt-1"><option value="">Выберите тип</option><option v-for="type in props.types" :key="type" :value="type">{{ type }}</option></select></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Статус *</label><select id="status" v-model="form.status" required class="site-input mt-1"><option v-for="status in props.statuses" :key="status" :value="status">{{ status }}</option></select></div>
+                                        <div class="col-span-2">
+                        <label class="block text-sm font-medium text-brand-ink">Группы объектов (необязательно)</label>
+                        <div class="mt-1 rounded-xl border border-brand-line bg-brand-cream/40 p-3 space-y-3">
+                            <input v-model="groupSearch" type="text" class="site-input" placeholder="Поиск по группам" />
+                            <div class="flex gap-2">
+                                <input v-model="newGroupName" type="text" class="site-input" placeholder="Новая группа (например: ЖК Солнечный)" @keydown.enter.prevent="createGroup" />
+                                <button type="button" class="site-btn-outline whitespace-nowrap" :disabled="groupBusy" @click="createGroup">Создать</button>
+                            </div>
+                            <div v-if="filteredGroups.length" class="max-h-44 overflow-auto space-y-2 pr-1">
+                                <label v-for="group in filteredGroups" :key="group.id" class="flex items-center justify-between gap-3 rounded-lg border border-brand-line bg-surface-card px-3 py-2 text-sm">
+                                    <span class="flex items-center gap-2 min-w-0">
+                                        <input type="checkbox" :value="group.id" v-model="form.group_ids" class="site-checkbox" />
+                                        <span class="truncate">{{ group.name }}</span>
+                                    </span>
+                                    <button type="button" class="text-xs text-red-600 hover:underline" :disabled="groupBusy" @click.prevent="deleteGroup(group)">Удалить</button>
+                                </label>
+                            </div>
+                            <p v-else class="text-xs text-brand-muted">Групп пока нет. Можно создать новую.</p>
+                        </div>
+                        <p class="mt-2 text-xs text-brand-muted">Объект можно добавить в несколько групп. Поиск по группам есть в каталоге и в админке.</p>
+                    </div>
+
                     <div class="col-span-2"><label class="block text-sm font-medium text-brand-ink">Удобства</label><input id="amenities" type="text" :value="amenitiesInput" @input="checkFormating" class="site-input mt-1" /><FieldHint :show="amenitiesInput.length > 0">Удобства через запятую.</FieldHint><InputError class="mt-2" :message="errorFor('amenities')" /></div>
-                    <div class="col-span-2 flex flex-wrap gap-6"><label class="flex items-center"><input id="is_featured" v-model="form.is_featured" type="checkbox" class="rounded border-brand-line text-brand" /><span class="ml-2 text-sm text-brand-ink">Избранное</span></label></div>
+                    <div class="col-span-2 flex flex-wrap gap-6"><label class="flex items-center"><input id="is_featured" v-model="form.is_featured" type="checkbox" class="site-checkbox" /><span class="ml-2 text-sm text-brand-ink">Избранное</span></label></div>
                     <div><label class="block text-sm font-medium text-brand-ink">Дата публикации</label><input id="published_at" v-model="form.published_at" type="date" class="site-input mt-1" /></div>
 
                     <div class="col-span-2 rounded-2xl border border-brand-line p-4">

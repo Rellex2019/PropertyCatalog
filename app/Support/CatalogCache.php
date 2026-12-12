@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Cache;
 
 class CatalogCache
 {
-    public const PAYLOAD_VERSION = 3;
+    public const PAYLOAD_VERSION = 5;
 
     public const HOME_KEY = 'home:v'.self::PAYLOAD_VERSION.':payload';
 
@@ -59,3 +59,4 @@ class CatalogCache
         }
     }
 }
+

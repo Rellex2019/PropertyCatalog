@@ -11,6 +11,7 @@ defineOptions({
 const props = defineProps({
     property: Object,
     similarProperties: Array,
+    propertyGroups: Array,
     propertyUrl: String,
     seoTitle: String,
 });
@@ -24,7 +25,6 @@ const isDownloading = ref(false);
 // Состояние для карусели
 const currentSlideIndex = ref(0);
 const isTransitioning = ref(false);
-const showCatalogButton = ref(false);
 
 const lightboxOpen = ref(false);
 const lightboxImageRef = ref(null);
@@ -145,6 +145,13 @@ const contactTelegram = computed(() => page.props.legal?.contact_telegram || '')
 const contactMax = computed(() => page.props.legal?.contact_max || '');
 const contactPhoneHref = computed(() => contactPhone.value ? `tel:${contactPhone.value.replace(/[^\d+]/g, '')}` : '');
 const hasContacts = computed(() => !!(contactPhone.value || contactEmail.value));
+
+const expandedGroups = ref({});
+const toggleGroup = (id) => { expandedGroups.value = { ...expandedGroups.value, [id]: !expandedGroups.value[id] }; };
+const groupVisible = (group) => {
+    const items = Array.isArray(group?.properties) ? group.properties : [];
+    return expandedGroups.value[group?.id] ? items : items.slice(0, 3);
+};
 
 // Все изображения
 const asUrl = (v) => {
@@ -333,7 +340,6 @@ const stopAutoplay = () => {};
 // Обработка скролла для плавающей кнопки
 const handleScroll = () => {
     const scrollY = window.scrollY;
-    showCatalogButton.value = scrollY > 200;
 };
 
 // Жизненный цикл
@@ -480,23 +486,6 @@ const roomsLabel = computed(() => {
                 <span class="mx-1">/</span>
                 <span class="truncate text-brand">{{ property.title }}</span>
             </nav>
-
-            <!-- Плавающая кнопка "Каталог" -->
-            <div 
-                v-if="showCatalogButton"
-                class="fixed top-24 left-4 z-50 transition-all duration-300 transform sm:top-32"
-                :class="showCatalogButton ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'"
-            >
-                <Link
-                    :href="route('catalog.index')"
-                    class="site-btn-primary shadow-lg"
-                >
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                    </svg>
-                    <span class="text-sm font-medium">Каталог</span>
-                </Link>
-            </div>
 
             <!-- Основная карточка -->
             <div class="site-card glass-card overflow-hidden">
@@ -739,37 +728,48 @@ const roomsLabel = computed(() => {
 
             </div>
 
+            <!-- Группы объектов -->
+            <div v-if="propertyGroups && propertyGroups.length" class="mt-8 sm:mt-12 space-y-8">
+                <div v-for="group in propertyGroups" :key="group.id">
+                    <div class="mb-4 flex flex-wrap items-center gap-2">
+                        <h2 class="text-xl sm:text-2xl font-bold text-brand">{{ group.name }}</h2>
+                        <span class="inline-flex min-w-6 items-center justify-center rounded-full border border-brand-line bg-surface-card px-2 py-0.5 text-xs font-semibold text-brand-muted">{{ (group.properties || []).length }}</span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4 sm:gap-6" :class="(group.properties || []).length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'">
+                        <div v-for="groupProperty in groupVisible(group)" :key="groupProperty.id" class="site-card site-card-hover h-full overflow-hidden">
+                            <Link :href="route('catalog.show', groupProperty.slug)">
+                                <img :src="groupProperty.thumbnail || groupProperty.image" :alt="groupProperty.title" class="w-full h-36 sm:h-48 object-cover" width="640" height="480" loading="lazy" decoding="async" />
+                                <div class="p-3 sm:p-4">
+                                    <p class="mb-1 text-[10px] font-semibold text-brand-muted">№ {{ groupProperty.listing_number || (groupProperty.id * 11) }}</p>
+                                    <h3 class="text-base sm:text-lg font-semibold text-brand mb-0.5 sm:mb-1">{{ groupProperty.title }}</h3>
+                                    <p class="text-xs sm:text-sm text-brand-muted mb-1.5 sm:mb-2 truncate">{{ groupProperty.address }}</p>
+                                    <p class="text-base sm:text-lg font-bold text-brand">{{ formatPrice((Number(groupProperty.discount_price) > 0 && Number(groupProperty.discount_price) < Number(groupProperty.price)) ? groupProperty.discount_price : groupProperty.price) }} {{ groupProperty.currency || '₽' }}</p>
+                                </div>
+                            </Link>
+                        </div>
+                    </div>
+                    <div v-if="(group.properties || []).length > 3" class="mt-4 text-center">
+                        <button type="button" class="site-btn-outline" @click="toggleGroup(group.id)">{{ expandedGroups[group.id] ? 'Свернуть' : `Показать еще ${(group.properties || []).length - 3}` }}</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Похожие объекты -->
             <div v-if="similarProperties.length" class="mt-8 sm:mt-12">
                 <h2 class="text-xl sm:text-2xl font-bold text-brand mb-4 sm:mb-6">Похожие объекты</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                    <div 
-                        v-for="similarProperty in similarProperties" 
-                        :key="similarProperty.id"
-                        class="site-card site-card-hover overflow-hidden"
-                    >
+                    <div v-for="similarProperty in similarProperties" :key="similarProperty.id" class="site-card site-card-hover overflow-hidden">
                         <Link :href="route('catalog.show', similarProperty.slug)">
-                            <img 
-                                :src="similarProperty.thumbnail || similarProperty.image"
-                                :alt="`${similarProperty.title} — ${similarProperty.type}`"
-                                class="w-full h-36 sm:h-48 object-cover"
-                                width="640"
-                                height="480"
-                                loading="lazy"
-                                decoding="async"
-                            />
+                            <img :src="similarProperty.thumbnail || similarProperty.image" :alt="similarProperty.title" class="w-full h-36 sm:h-48 object-cover" width="640" height="480" loading="lazy" decoding="async" />
                             <div class="p-3 sm:p-4">
-                                <h3 class="text-base sm:text-lg font-semibold text-brand mb-0.5 sm:mb-1">
-                                    {{ similarProperty.title }}
-                                </h3>
+                                <p class="mb-1 text-[10px] font-semibold text-brand-muted">№ {{ similarProperty.listing_number || (similarProperty.id * 11) }}</p>
+                                <h3 class="text-base sm:text-lg font-semibold text-brand mb-0.5 sm:mb-1">{{ similarProperty.title }}</h3>
                                 <p class="text-xs sm:text-sm text-brand-muted mb-1.5 sm:mb-2 truncate">{{ similarProperty.address }}</p>
                                 <div v-if="Number(similarProperty.discount_price) > 0 && Number(similarProperty.discount_price) < Number(similarProperty.price)" class="mb-0.5 flex items-center gap-2">
                                     <span class="text-xs text-brand-muted line-through">{{ formatPrice(similarProperty.price) }} {{ similarProperty.currency || '₽' }}</span>
                                     <span class="rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-600">-{{ Math.round((1 - Number(similarProperty.discount_price) / Number(similarProperty.price)) * 100) }}%</span>
                                 </div>
-                                <p class="text-base sm:text-lg font-bold text-brand">
-                                    {{ formatPrice((Number(similarProperty.discount_price) > 0 && Number(similarProperty.discount_price) < Number(similarProperty.price)) ? similarProperty.discount_price : similarProperty.price) }} {{ similarProperty.currency || '₽' }}
-                                </p>
+                                <p class="text-base sm:text-lg font-bold text-brand">{{ formatPrice((Number(similarProperty.discount_price) > 0 && Number(similarProperty.discount_price) < Number(similarProperty.price)) ? similarProperty.discount_price : similarProperty.price) }} {{ similarProperty.currency || '₽' }}</p>
                             </div>
                         </Link>
                     </div>

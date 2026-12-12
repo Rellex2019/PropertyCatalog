@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Property;
+use App\Models\PropertyGroup;
 use App\Support\CatalogCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -104,7 +105,7 @@ class PropertyController extends Controller
     {
         $payload = Cache::remember(CatalogCache::CATALOG_INDEX_KEY, CatalogCache::CATALOG_INDEX_TTL, function () {
             $properties = Property::published()
-                ->with('images')
+                ->with(['images', 'groups'])
                 ->latest('published_at')
                 ->take(50)
                 ->get();
@@ -112,6 +113,7 @@ class PropertyController extends Controller
             return [
                 'properties' => $properties->toArray(),
                 'total' => Property::published()->count(),
+                'groups' => PropertyGroup::orderBy('name')->get(['id', 'name'])->values()->all(),
             ];
         });
 
@@ -203,12 +205,30 @@ class PropertyController extends Controller
         $key = CatalogCache::propertyShowKey($property->slug ?? (string) $property->id);
 
         $payload = Cache::remember($key, CatalogCache::SHOW_TTL, function () use ($property) {
-            $fresh = $property->load('images');
+            $fresh = $property->load([
+                'images',
+                'groups.properties' => function ($q) use ($property) {
+                    $q->published()
+                        ->with('images')
+                        ->where('properties.id', '!=', $property->id)
+                        ->latest('published_at')
+                        ->limit(12);
+                },
+            ]);
             $similarProperties = $this->findSimilarProperties($fresh);
+
+            $propertyGroups = $fresh->groups->map(function ($group) {
+                return [
+                    'id' => $group->id,
+                    'name' => $group->name,
+                    'properties' => $group->properties->map(fn ($p) => $p->toArray())->values()->all(),
+                ];
+            })->filter(fn ($g) => count($g['properties']) > 0)->values()->all();
 
             return [
                 'property' => $fresh->toArray(),
                 'similarProperties' => $similarProperties->toArray(),
+                'propertyGroups' => $propertyGroups,
                 'propertyUrl' => route('catalog.show', $property->slug),
                 'seoTitle' => $fresh->seo_title,
             ];
@@ -223,14 +243,19 @@ class PropertyController extends Controller
      */
     private function findSimilarProperties(Property $property)
     {
-        $query = Property::published()
+        $base = Property::published()
             ->with('images')
             ->where('id', '!=', $property->id);
 
+        $query = clone $base;
+        $strictLocation = false;
+
         if (!empty($property->city)) {
             $query->where('city', $property->city);
+            $strictLocation = true;
         } elseif (!empty($property->region)) {
             $query->where('region', $property->region);
+            $strictLocation = true;
         }
 
         $candidates = (clone $query)
@@ -238,13 +263,24 @@ class PropertyController extends Controller
             ->limit(60)
             ->get();
 
-        if ($candidates->count() < 3 && empty($property->city) && empty($property->region)) {
-            $candidates = Property::published()
-                ->with('images')
-                ->where('id', '!=', $property->id)
-                ->latest('published_at')
-                ->limit(60)
-                ->get();
+        if ($candidates->count() < 3 && $strictLocation) {
+            $fallback = clone $base;
+            if (!empty($property->city) && !empty($property->region)) {
+                $fallback->where(function ($q) use ($property) {
+                    $q->where('city', $property->city)->orWhere('region', $property->region);
+                });
+            } elseif (!empty($property->region)) {
+                $fallback->where('region', $property->region);
+            }
+            // if only city was set and gave <3, broaden to all published
+            $more = (!empty($property->city) && empty($property->region))
+                ? (clone $base)->latest('published_at')->limit(60)->get()
+                : $fallback->latest('published_at')->limit(60)->get();
+            $candidates = $candidates->merge($more)->unique('id')->values();
+        }
+
+        if ($candidates->isEmpty()) {
+            $candidates = (clone $base)->latest('published_at')->limit(60)->get();
         }
 
         $targetPrice = $this->effectivePrice($property);
@@ -333,3 +369,4 @@ class PropertyController extends Controller
         return $price !== null && $price > 0 ? $price : null;
     }
 }
+

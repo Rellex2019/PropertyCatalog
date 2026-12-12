@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\PropertyController as AdminPropertyController;
 use App\Http\Controllers\Admin\PropertyIssueController;
+use App\Http\Controllers\Admin\PropertyGroupController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -16,6 +17,10 @@ Route::middleware(['auth', 'role:manager,admin,main_admin'])->prefix('admin')->n
     // Управление недвижимостью
     Route::resource('properties', AdminPropertyController::class)->except(['show']);
     Route::patch('properties/{property}/toggle-featured', [AdminPropertyController::class, 'toggleFeatured'])->name('properties.toggle-featured');
+
+    // Группы объектов
+    Route::post('property-groups', [PropertyGroupController::class, 'store'])->name('property-groups.store');
+    Route::delete('property-groups/{group}', [PropertyGroupController::class, 'destroy'])->name('property-groups.destroy');
 
     // Проблемы объектов
     Route::get('problems', [PropertyIssueController::class, 'index'])->name('problems.index');

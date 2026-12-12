@@ -290,7 +290,14 @@ html {
     }
 
     .site-checkbox {
-        @apply rounded border-line text-accent shadow-sm focus:border-accent focus:ring-accent;
+        @apply rounded border-line bg-surface-card text-accent shadow-sm focus:border-accent focus:ring-accent;
+    }
+
+    .dark .site-checkbox {
+        background-color: rgb(var(--surface-card));
+        border-color: rgb(var(--line));
+        color: rgb(var(--accent));
+        color-scheme: dark;
     }
 
     .site-file-input {
